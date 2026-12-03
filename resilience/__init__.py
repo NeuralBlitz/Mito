@@ -258,6 +258,8 @@ class FallbackChain:
         self.exceptions = exceptions
 
     def execute(self, *args, **kwargs) -> Any:
+        if not self.functions:
+            raise ValueError("FallbackChain requires at least one function")
         last_exception = None
         for func in self.functions:
             try:
