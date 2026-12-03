@@ -78,11 +78,11 @@ def is_numeric(value: str) -> bool:
 
 
 def is_integer(value: str) -> bool:
-    try:
-        int(value)
-        return True
-    except ValueError:
+    if isinstance(value, bool):
         return False
+    if isinstance(value, int):
+        return True
+    return isinstance(value, str) and re.fullmatch(r"[+-]?[0-9]+", value.strip()) is not None
 
 
 def is_positive(value: float) -> bool:
