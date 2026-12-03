@@ -33,7 +33,7 @@ jobs:
       - name: Compile Python modules
         run: python -m compileall -q server config agents tests
       - name: Validate API imports and FastAPI route signatures
-        run: python -m pytest tests/test_server.py tests/test_api_security.py tests/test_lockfile_consistency.py -q
+        run: python -m pytest tests/test_server.py tests/test_api_security.py tests/test_lockfile_consistency.py tests/test_desktop_native_contract.py -q
 
   node-install:
     runs-on: ubuntu-latest
@@ -92,3 +92,25 @@ jobs:
           test "$tools_status" = "503"
           inference_status="$(curl --silent --show-error -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"prompt":"smoke"}' http://127.0.0.1:18080/generate)"
           test "$inference_status" = "503"
+
+  native-tauri-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.16.0"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install Linux Tauri v2 system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev patchelf
+      - name: Build web assets used by native host
+        working-directory: desktop
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+      - name: Type-check Tauri 2 native host (not an installer)
+        run: cargo check --manifest-path desktop/src-tauri/Cargo.toml --all-targets
