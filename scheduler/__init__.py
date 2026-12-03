@@ -4,6 +4,7 @@ Cron-based scheduling, interval tasks, one-shot scheduling
 """
 
 import asyncio
+import math
 import json
 import logging
 import time
@@ -143,6 +144,8 @@ class TaskScheduler:
 
     def schedule_interval(self, name: str, func: Callable, seconds: float,
                           args: List = None, kwargs: Dict = None, **opts) -> ScheduledTask:
+        if not math.isfinite(seconds) or seconds <= 0:
+            raise ValueError("interval seconds must be positive and finite")
         task = ScheduledTask(
             id=str(uuid.uuid4()),
             name=name,
