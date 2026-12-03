@@ -31,6 +31,7 @@ class VectorStore:
     
     def add_document(self, doc: Document):
         self.documents.append(doc)
+        self.embeddings = None
     
     def add_documents(self, docs: List[Document]):
         for doc in docs:
