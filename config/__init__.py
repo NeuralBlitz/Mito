@@ -28,7 +28,7 @@ class APIConfig:
     host: str = "0.0.0.0"
     port: int = 8000
     workers: int = 4
-    cors_origins: list = field(default_factory=lambda: ["*"])
+    cors_origins: list = field(default_factory=list)
     api_keys: list = field(default_factory=list)
     rate_limit: int = 100
     timeout: int = 30
@@ -335,8 +335,7 @@ api:
   host: "0.0.0.0"
   port: 8000
   workers: 4
-  cors_origins:
-    - "*"
+  cors_origins: []
   api_keys: []
   rate_limit: 100
   timeout: 30
