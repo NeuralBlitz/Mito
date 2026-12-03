@@ -141,7 +141,7 @@ class RetryPolicy:
                 if attempt == self.max_attempts:
                     raise
 
-                delay = self.base_delay
+                delay = min(self.base_delay, self.max_delay)
                 if self.exponential:
                     delay = min(self.base_delay * (2 ** (attempt - 1)), self.max_delay)
                 if self.jitter:
