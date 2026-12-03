@@ -29,6 +29,17 @@ class CircuitBreakerConfig:
     success_threshold: int = 3
     monitor_window: float = 60.0
 
+    def __post_init__(self):
+        import math
+        for name in ("failure_threshold", "success_threshold"):
+            value = getattr(self, name)
+            if type(value) is not int or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        for name in ("recovery_timeout", "monitor_window"):
+            value = getattr(self, name)
+            if not math.isfinite(value) or value < 0:
+                raise ValueError(f"{name} must be finite and nonnegative")
+
 
 class CircuitBreaker:
     def __init__(self, name: str, config: CircuitBreakerConfig = None):
