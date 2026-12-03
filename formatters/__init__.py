@@ -88,9 +88,11 @@ def tree(data: Dict, indent: int = 0, prefix: str = "") -> str:
 
 
 def progress_bar(current: int, total: int, width: int = 40, fill: str = "█", empty: str = "░") -> str:
+    if width < 0 or total < 0:
+        raise ValueError("width and total must be nonnegative")
     if total == 0:
         return f"[{fill * width}] 100%"
-    pct = current / total
+    pct = min(1.0, max(0.0, current / total))
     filled = int(width * pct)
     bar = fill * filled + empty * (width - filled)
     return f"[{bar}] {pct * 100:.1f}% ({current}/{total})"
