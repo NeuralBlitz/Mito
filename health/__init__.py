@@ -91,21 +91,19 @@ class HealthRegistry:
 
     def get_status(self, tags: List[str] = None) -> HealthStatus:
         results = self.run_all(tags)
-        statuses = [r.status for r in results.values()]
+        return self._aggregate(results)
 
-        if any(s == HealthStatus.UNHEALTHY for s in statuses):
+    def _aggregate(self, results):
+        if any(r.status == HealthStatus.UNHEALTHY and self.checks[name].critical for name, r in results.items()):
             return HealthStatus.UNHEALTHY
-        if any(s == HealthStatus.DEGRADED for s in statuses):
+        if any(r.status != HealthStatus.HEALTHY for r in results.values()):
             return HealthStatus.DEGRADED
         return HealthStatus.HEALTHY
 
     def get_report(self, tags: List[str] = None) -> Dict:
         results = self.run_all(tags)
         critical_checks = {n: r for n, r in results.items() if self.checks[n].critical}
-        statuses = [r.status for r in results.values()]
-        overall = (HealthStatus.UNHEALTHY if HealthStatus.UNHEALTHY in statuses
-                   else HealthStatus.DEGRADED if HealthStatus.DEGRADED in statuses
-                   else HealthStatus.HEALTHY)
+        overall = self._aggregate(results)
 
         return {
             "status": overall.value,
