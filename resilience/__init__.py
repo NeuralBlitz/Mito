@@ -223,12 +223,19 @@ class Timeout:
 
     def call(self, func: Callable, *args, **kwargs) -> Any:
         from concurrent.futures import ThreadPoolExecutor, TimeoutError as FETimeout
-        with ThreadPoolExecutor(max_workers=1) as executor:
+        # Running Python threads cannot be forcibly canceled; only the caller's wait is bounded.
+        executor = ThreadPoolExecutor(max_workers=1)
+        try:
             future = executor.submit(func, *args, **kwargs)
             try:
                 return future.result(timeout=self.seconds)
             except FETimeout:
+                if future.done():
+                    return future.result()
+                future.cancel()
                 raise TimeoutError(f"Function timed out after {self.seconds}s")
+        finally:
+            executor.shutdown(wait=False, cancel_futures=True)
 
 
 def timeout(seconds: float):
