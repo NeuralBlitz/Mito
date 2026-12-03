@@ -40,10 +40,14 @@ class VectorStore:
         embedder = self._get_embedder()
         texts = [doc.content for doc in self.documents]
         
-        self.embeddings = embedder.embed_batch(texts)
-        
+        candidate = np.asarray(embedder.embed_batch(texts), dtype=float)
+        if candidate.ndim != 2 or candidate.shape[0] != len(self.documents) or candidate.shape[1] == 0:
+            raise ValueError("Embedder returned an invalid batch shape")
+        if not np.isfinite(candidate).all():
+            raise ValueError("Embedder returned nonfinite values")
+        self.embeddings = candidate
         for i, doc in enumerate(self.documents):
-            doc.embedding = self.embeddings[i]
+            doc.embedding = candidate[i].copy()
     
     def search(
         self,
