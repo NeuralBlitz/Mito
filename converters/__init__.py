@@ -127,6 +127,8 @@ def int_to_hex(n: int, prefix: bool = True) -> str:
 
 
 def rgb_to_hex(r: int, g: int, b: int) -> str:
+    if any(type(channel) is not int or not 0 <= channel <= 255 for channel in (r, g, b)):
+        raise ValueError("RGB channels must be integers from 0 to 255")
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
