@@ -332,7 +332,6 @@ def derive_key_hkdf(password: str, salt: bytes = None, info: bytes = b"mito",
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-    salt = salt or os.urandom(16)
     hkdf = HKDF(algorithm=hashes.SHA256(), length=length, salt=salt, info=info)
     return hkdf.derive(password.encode())
 
