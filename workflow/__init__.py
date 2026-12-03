@@ -80,7 +80,13 @@ class WorkflowStep:
         self.attempts = 0
 
     def execute(self, context: Dict[str, Any]) -> Any:
-        if self.config.condition and not self.config.condition(context):
+        try:
+            should_run = self.config.condition is None or self.config.condition(context)
+        except Exception as exc:
+            self.status = StepStatus.FAILED
+            self.error = str(exc)
+            raise
+        if not should_run:
             self.status = StepStatus.SKIPPED
             return None
 
