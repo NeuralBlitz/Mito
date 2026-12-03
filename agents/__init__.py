@@ -144,7 +144,7 @@ class AgentEvaluator:
             "agent": agent_name,
             "task": task,
             "result": str(result)[:500],
-            "expected": str(expected)[:500] if expected else None,
+            "expected": str(expected)[:500] if expected is not None else None,
             "score": score,
             "metrics": metrics or {},
             "timestamp": time.time(),
@@ -157,6 +157,7 @@ class AgentEvaluator:
         agent_evals = [e for e in self.evaluations if e["agent"] == agent_name]
         scored = [e for e in agent_evals if e["score"] is not None]
         return {
+            "agent": agent_name,
             "total_evals": len(agent_evals),
             "scored_evals": len(scored),
             "avg_score": sum(e["score"] for e in scored) / len(scored) if scored else 0,
@@ -166,7 +167,7 @@ class AgentEvaluator:
     def get_leaderboard(self) -> List[Dict]:
         agents = set(e["agent"] for e in self.evaluations)
         return sorted([self.get_agent_stats(a) for a in agents],
-                       key=lambda s: s["avg_score"], reverse=True)
+                       key=lambda s: (-s["avg_score"], s["agent"]))
 
 
 class Agent:
