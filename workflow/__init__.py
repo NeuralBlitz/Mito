@@ -88,6 +88,7 @@ class WorkflowStep:
         last_error = None
 
         for attempt in range(1, self.config.retries + 2):
+            self.status = StepStatus.RUNNING
             self.attempts = attempt
             try:
                 if self.config.timeout > 0:
@@ -105,6 +106,7 @@ class WorkflowStep:
                         *self.config.args, context=context, **self.config.kwargs
                     )
 
+                self.error = ""
                 self.status = StepStatus.SUCCESS
                 return self.result
             except Exception as e:
