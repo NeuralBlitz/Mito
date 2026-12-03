@@ -151,9 +151,12 @@ class SQLiteStore:
         return results[0] if results else None
 
     def search(self, field: str, query: str, limit: int = 50) -> List[Record]:
+        if not field or not field.isidentifier():
+            raise ValueError("field must be a simple JSON identifier")
         cursor = self.conn.execute(
-            "SELECT id, data, created_at, updated_at, version FROM records WHERE data LIKE ? LIMIT ?",
-            (f"%{query}%", limit)
+            "SELECT id, data, created_at, updated_at, version FROM records "
+            "WHERE CAST(json_extract(data, ?) AS TEXT) LIKE ? LIMIT ?",
+            (f"$.{field}", f"%{query}%", limit)
         )
         return [Record(id=r[0], data=json.loads(r[1]), created_at=r[2], updated_at=r[3], version=r[4])
                 for r in cursor.fetchall()]
