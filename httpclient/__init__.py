@@ -55,7 +55,7 @@ class HTTPClient:
                  json_data: Any = None, headers: Dict = None, files: Dict = None,
                  stream: bool = False) -> Response:
         import requests
-        url = f"{self.base_url}{path}" if self.base_url else path
+        url = f"{self.base_url}/{path.lstrip('/')}" if self.base_url else path
         session = self._get_session()
 
         last_error = None
@@ -122,6 +122,12 @@ class HTTPClient:
             with open(dest_path, "wb") as f:
                 for chunk in resp.iter_content(chunk_size=8192):
                     f.write(chunk)
+        url = f"{self.base_url}/{path.lstrip('/')}" if self.base_url else path
+        resp = requests.get(url, stream=True, timeout=self.timeout)
+        resp.raise_for_status()
+        with open(dest_path, "wb") as f:
+            for chunk in resp.iter_content(chunk_size=8192):
+                f.write(chunk)
         return dest_path
 
     def close(self):
