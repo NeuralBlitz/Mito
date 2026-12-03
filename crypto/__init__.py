@@ -160,6 +160,11 @@ def generate_numeric_code(length: int = 6) -> str:
 
 
 def generate_api_key(prefix: str = "mk", nbytes: int = 32) -> str:
+    import re
+    if type(nbytes) is not int or nbytes < 32:
+        raise ValueError("API key requires at least 32 random bytes")
+    if not isinstance(prefix, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", prefix):
+        raise ValueError("Invalid API key prefix")
     return f"{prefix}_{secrets.token_urlsafe(nbytes)}"
 
 
