@@ -9,6 +9,7 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       - MITO_HOME=/app
+      - MITO_AUTH_MODE=strict
       - PYTHONUNBUFFERED=1
     volumes:
       - ../models:/app/models
