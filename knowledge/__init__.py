@@ -143,13 +143,14 @@ class KnowledgeGraph:
             self.add_relation(rel)
 
     def subgraph(self, entity_ids: Set[str]) -> "KnowledgeGraph":
+        from copy import deepcopy
         kg = KnowledgeGraph()
-        for eid in entity_ids:
+        for eid in sorted(entity_ids):
             if eid in self.entities:
-                kg.add_entity(self.entities[eid])
+                kg.add_entity(deepcopy(self.entities[eid]))
         for rel in self.relations:
             if rel.source in entity_ids and rel.target in entity_ids:
-                kg.add_relation(rel)
+                kg.add_relation(deepcopy(rel))
         return kg
 
     def save(self, filepath: str):
