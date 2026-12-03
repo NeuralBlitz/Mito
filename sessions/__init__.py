@@ -136,7 +136,10 @@ class SessionManager:
     def touch(self, session_id: str, ttl: int = 0) -> bool:
         with self._lock:
             session = self.sessions.get(session_id)
-            if not session:
+            if not session or session.is_expired():
+                if session:
+                    del self.sessions[session_id]
+                    self._save()
                 return False
             session.updated_at = time.time()
             if ttl > 0:
