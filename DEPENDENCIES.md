@@ -6,10 +6,10 @@ files are authoritative.
 
 ## Reproducible setup
 
-From the repository root (Node.js 22, npm 10):
+From the repository root (Node.js 24.16.0+ within the supported 24.x line, npm 10):
 
 ```sh
-npm ci --ignore-scripts
+npm ci --engine-strict --ignore-scripts
 cd desktop
 npm ci --ignore-scripts
 ```
