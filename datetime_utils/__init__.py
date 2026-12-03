@@ -47,7 +47,12 @@ def from_timestamp(ts: float) -> datetime:
 
 
 def relative_time(dt: datetime, now: datetime = None) -> str:
-    now = now or datetime.now()
+    if now is None:
+        now = datetime.now(dt.tzinfo) if dt.utcoffset() is not None else datetime.now()
+    if (now.utcoffset() is None) != (dt.utcoffset() is None):
+        raise ValueError("Cannot mix naive and aware datetimes")
+    if dt.utcoffset() is not None:
+        now, dt = now.astimezone(timezone.utc), dt.astimezone(timezone.utc)
     diff = now - dt if now > dt else dt - now
     seconds = diff.total_seconds()
 
