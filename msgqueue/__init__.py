@@ -95,16 +95,19 @@ class MessageQueue:
         while True:
             with self._lock:
                 if queue in self.queues and self.queues[queue]:
-                    for i, msg in enumerate(self.queues[queue]):
-                        if msg.delay_until <= time.time():
-                            msg.state = MessageState.PROCESSING
-                            msg.processed_at = time.time()
-                            msg.attempts += 1
-                            self.queues[queue].pop(i)
-                            heapq.heapify(self.queues[queue])
-                            self.processing[msg.id] = msg
-                            self._stats["dequeued"] += 1
-                            return msg
+                    ready = [(i, msg) for i, msg in enumerate(self.queues[queue])
+                             if msg.delay_until <= time.time()]
+                    if ready:
+                        i, msg = max(ready, key=lambda item:
+                                     (item[1].priority.value, -item[1].created_at))
+                        msg.state = MessageState.PROCESSING
+                        msg.processed_at = time.time()
+                        msg.attempts += 1
+                        self.queues[queue].pop(i)
+                        heapq.heapify(self.queues[queue])
+                        self.processing[msg.id] = msg
+                        self._stats["dequeued"] += 1
+                        return msg
 
             if timeout <= 0 or time.time() - start > timeout:
                 return None
