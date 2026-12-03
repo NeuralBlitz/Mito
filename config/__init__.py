@@ -181,9 +181,20 @@ class ConfigManager:
     def _apply_env_overrides(self):
         prefix = f"{self.env_prefix}_"
         for key, value in os.environ.items():
-            if key.startswith(prefix):
-                config_key = key[len(prefix):].lower().replace("_", ".")
-                self._set_nested(config_key, self._parse_env_value(value))
+            if not key.startswith(prefix):
+                continue
+            suffix = key[len(prefix):].lower()
+            if suffix in {"profile", "version"}:
+                self._set_nested(suffix, self._parse_env_value(value))
+                continue
+            for section_name in ("model", "api", "storage", "logging", "observability"):
+                prefix_name = f"{section_name}_"
+                if suffix.startswith(prefix_name):
+                    field_name = suffix[len(prefix_name):]
+                    section = getattr(self.config, section_name)
+                    if field_name in section.__dataclass_fields__:
+                        setattr(section, field_name, self._parse_env_value(value))
+                    break
 
     def _parse_env_value(self, value: str) -> Any:
         if value.lower() in ("true", "false"):
