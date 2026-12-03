@@ -58,10 +58,13 @@ def is_phone(value: str, country: str = "US") -> bool:
 
 
 def is_json(value: str) -> bool:
+    def reject_constant(token):
+        raise ValueError(f"Invalid JSON constant: {token}")
+
     try:
-        json.loads(value)
+        json.loads(value, parse_constant=reject_constant)
         return True
-    except (json.JSONDecodeError, TypeError):
+    except (ValueError, TypeError, RecursionError):
         return False
 
 
