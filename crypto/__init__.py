@@ -115,11 +115,16 @@ def scrypt_hash(password: str, salt: bytes = None, n: int = 16384, r: int = 8, p
 
 
 def scrypt_verify(password: str, hashed: str) -> bool:
-    decoded = base64.b64decode(hashed)
+    try:
+        decoded = base64.b64decode(hashed, validate=True)
+    except (ValueError, TypeError):
+        return False
+    if len(decoded) != 80:
+        return False
     salt = decoded[:16]
     stored_key = decoded[16:]
     key = hashlib.scrypt(password.encode(), salt=salt, n=16384, r=8, p=1)
-    return key == stored_key
+    return hmac_mod.compare_digest(key, stored_key)
 
 
 # ========== HMAC ==========
