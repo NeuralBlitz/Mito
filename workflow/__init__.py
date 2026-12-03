@@ -6,6 +6,7 @@ DAG-based workflow execution with retries, branching, parallel steps
 import json
 import logging
 import time
+import threading
 import uuid
 from typing import Dict, List, Optional, Any, Callable, Set
 from dataclasses import dataclass, field, asdict
@@ -130,6 +131,7 @@ class Workflow:
         self.dependencies: Dict[str, Set[str]] = {}
         self.reverse_deps: Dict[str, Set[str]] = {}
         self.context: Dict[str, Any] = {}
+        self._execution_lock = threading.Lock()
 
     def add_step(self, config: StepConfig) -> "Workflow":
         step = WorkflowStep(config)
@@ -164,6 +166,15 @@ class Workflow:
 
     def execute(self, context: Dict[str, Any] = None, max_workers: int = 4,
                 on_step: Callable = None) -> WorkflowResult:
+        if not self._execution_lock.acquire(blocking=False):
+            raise RuntimeError("Workflow is already executing")
+        try:
+            return self._execute(context, max_workers, on_step)
+        finally:
+            self._execution_lock.release()
+
+    def _execute(self, context: Dict[str, Any], max_workers: int,
+                 on_step: Callable) -> WorkflowResult:
         for step in self.steps.values():
             step.status = StepStatus.PENDING
             step.result = None
