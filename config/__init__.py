@@ -105,7 +105,12 @@ class ConfigSchema:
             if value is None:
                 continue
 
-            if rule["type"] and not isinstance(value, {"int": int, "str": str, "float": float, "bool": bool, "list": list}.get(rule["type"])):
+            expected_type = {"int": int, "str": str, "float": float,
+                             "bool": bool, "list": list}.get(rule["type"])
+            if rule["type"] and expected_type is None:
+                errors.append(f"{path}: unsupported schema type {rule['type']}")
+            elif expected_type and (not isinstance(value, expected_type)
+                                    or (expected_type is int and type(value) is bool)):
                 errors.append(f"{path}: expected {rule['type']}, got {type(value).__name__}")
             if rule["min"] is not None and value < rule["min"]:
                 errors.append(f"{path}: value {value} below minimum {rule['min']}")
