@@ -155,7 +155,7 @@ Answer:"""
     def query(self, question: str) -> Dict[str, Any]:
         docs = self.retrieve(question)
         
-        answer = self.generate(question)
+        answer = self.generate(question, context="\n\n".join(d["content"] for d in docs))
         
         return {
             "question": question,
