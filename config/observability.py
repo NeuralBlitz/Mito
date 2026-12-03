@@ -27,6 +27,8 @@ class RateLimiter:
     """Token bucket rate limiter."""
     
     def __init__(self, rate: int = 100, period: int = 60):
+        if rate <= 0 or period <= 0:
+            raise ValueError('rate and period must be positive')
         self.rate = rate
         self.period = period
         self.buckets: Dict[str, Dict] = defaultdict(lambda: {"tokens": rate, "last": time.time()})
@@ -37,7 +39,7 @@ class RateLimiter:
             bucket = self.buckets[key]
             now = time.time()
             
-            elapsed = now - bucket["last"]
+            elapsed = max(0.0, now - bucket["last"])
             bucket["tokens"] = min(self.rate, bucket["tokens"] + elapsed * (self.rate / self.period))
             bucket["last"] = now
             
@@ -47,7 +49,13 @@ class RateLimiter:
             return False
     
     def get_remaining(self, key: str) -> int:
-        return int(self.buckets[key]["tokens"])
+        with self.lock:
+            bucket = self.buckets[key]
+            now = time.time()
+            elapsed = max(0.0, now - bucket["last"])
+            bucket["tokens"] = min(self.rate, bucket["tokens"] + elapsed * (self.rate / self.period))
+            bucket["last"] = now
+            return int(bucket["tokens"])
     
     def reset(self, key: str):
         with self.lock:
