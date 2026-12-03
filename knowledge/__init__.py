@@ -168,10 +168,19 @@ class KnowledgeGraph:
     def load(self, filepath: str):
         with open(filepath) as f:
             data = json.load(f)
+        candidate = KnowledgeGraph()
         for eid, edata in data["entities"].items():
-            self.add_entity(Entity(**edata))
+            entity = Entity(**edata)
+            if entity.id != eid:
+                raise ValueError("Entity key does not match its ID")
+            candidate.add_entity(entity)
         for rdata in data["relations"]:
-            self.add_relation(Relation(**rdata))
+            if not candidate.add_relation(Relation(**rdata)):
+                raise ValueError("Graph contains a dangling relation")
+        self.entities = candidate.entities
+        self.relations = candidate.relations
+        self._index_type = candidate._index_type
+        self._index_name = candidate._index_name
 
     def get_stats(self) -> Dict:
         types = {}
