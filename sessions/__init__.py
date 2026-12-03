@@ -161,7 +161,9 @@ class SessionManager:
             return len(expired)
 
     def count(self) -> int:
-        return len(self.sessions)
+        with self._lock:
+            return sum(not s.is_expired() for s in self.sessions.values())
 
     def get_all(self) -> List[Session]:
-        return list(self.sessions.values())
+        with self._lock:
+            return [s for s in self.sessions.values() if not s.is_expired()]
