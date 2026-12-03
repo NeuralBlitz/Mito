@@ -24,7 +24,11 @@ def is_ipv4(value: str) -> bool:
 
 
 def is_ipv6(value: str) -> bool:
-    return bool(re.match(r"^([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$", value))
+    import ipaddress
+    try:
+        return isinstance(value, str) and ipaddress.IPv6Address(value) is not None
+    except (ValueError, TypeError):
+        return False
 
 
 def is_uuid(value: str) -> bool:
