@@ -105,18 +105,24 @@ class RequestLogger:
                 self.requests = self.requests[-self.max_size:]
     
     def get_recent(self, limit: int = 100) -> list:
-        return self.requests[-limit:]
-    
+        if limit <= 0:
+            return []
+        with self.lock:
+            return list(self.requests[-limit:])
+
     def get_stats(self) -> Dict:
-        if not self.requests:
-            return {"total": 0}
-        
-        return {
-            "total": len(self.requests),
-            "avg_duration": sum(r["duration"] for r in self.requests) / len(self.requests),
-            "by_status": defaultdict(int),
-            "by_method": defaultdict(int)
-        }
+        with self.lock:
+            count = len(self.requests)
+            by_status, by_method = {}, {}
+            total_duration = 0.0
+            for item in self.requests:
+                status, method = item["status"], item["method"]
+                by_status[status] = by_status.get(status, 0) + 1
+                by_method[method] = by_method.get(method, 0) + 1
+                total_duration += item["duration"]
+            return {"total": count,
+                    "avg_duration": total_duration / count if count else 0.0,
+                    "by_status": by_status, "by_method": by_method}
 
 
 def require_api_key(get_key: Callable[[], Optional[str]], manager: APIKeyManager):
