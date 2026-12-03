@@ -17,8 +17,12 @@ def slugify(text: str, sep: str = "-") -> str:
 
 
 def truncate(text: str, length: int, suffix: str = "...") -> str:
+    if type(length) is not int or length < 0:
+        raise ValueError("length must be a nonnegative integer")
     if len(text) <= length:
         return text
+    if len(suffix) >= length:
+        return suffix[:length]
     return text[:length - len(suffix)] + suffix
 
 
