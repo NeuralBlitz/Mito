@@ -70,18 +70,24 @@ class PluginHook:
         self.name = name
         self.priority = priority
         self.callbacks: List[Callable] = []
+        self._priorities: Dict[int, int] = {}
     
-    def register(self, callback: Callable):
+    def register(self, callback: Callable, priority: Optional[int] = None):
+        if callback in self.callbacks:
+            self.unregister(callback)
+        self._priorities[id(callback)] = self.priority if priority is None else priority
         self.callbacks.append(callback)
-        self.callbacks.sort(key=lambda x: self.priority, reverse=True)
+        self.callbacks.sort(key=lambda x: self._priorities[id(x)], reverse=True)
     
     def unregister(self, callback: Callable):
         if callback in self.callbacks:
+            stored = self.callbacks[self.callbacks.index(callback)]
             self.callbacks.remove(callback)
+            self._priorities.pop(id(stored), None)
     
     async def emit(self, *args, **kwargs):
         results = []
-        for callback in self.callbacks:
+        for callback in list(self.callbacks):
             try:
                 result = callback(*args, **kwargs)
                 if asyncio.iscoroutine(result):
@@ -99,7 +105,7 @@ class EventBus:
     def subscribe(self, event: str, callback: Callable, priority: int = 0):
         if event not in self.hooks:
             self.hooks[event] = PluginHook(event, priority)
-        self.hooks[event].register(callback)
+        self.hooks[event].register(callback, priority)
     
     def unsubscribe(self, event: str, callback: Callable):
         if event in self.hooks:
