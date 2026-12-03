@@ -37,6 +37,13 @@ class HTTPClient:
         self.base_url = base_url.rstrip("/")
         self.default_headers = headers or {}
         self.auth = auth
+        import math
+        if type(max_retries) is not int or max_retries < 0:
+            raise ValueError("max_retries must be a nonnegative integer")
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("timeout must be finite and positive")
+        if not math.isfinite(retry_delay) or retry_delay < 0:
+            raise ValueError("retry_delay must be finite and nonnegative")
         self.timeout = timeout
         self.max_retries = max_retries
         self.retry_delay = retry_delay
