@@ -92,13 +92,17 @@ class KnowledgeGraph:
         return visited - {entity_id}
 
     def find_path(self, source: str, target: str, max_depth: int = 5) -> List[List[str]]:
+        if type(max_depth) is not int or max_depth < 0:
+            raise ValueError("max_depth must be a nonnegative integer")
+        if source not in self.entities or target not in self.entities:
+            return []
         paths = []
         self._dfs(source, target, [source], set(), paths, max_depth)
         return paths
 
     def _dfs(self, current: str, target: str, path: List[str],
              visited: Set[str], paths: List[List[str]], max_depth: int):
-        if len(path) > max_depth:
+        if len(path) - 1 > max_depth:
             return
         if current == target:
             paths.append(path.copy())
