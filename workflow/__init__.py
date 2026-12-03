@@ -230,7 +230,7 @@ class Workflow:
                         step = self.steps[step_name]
                         step.status = StepStatus.RUNNING
                         step_start = time.time()
-                        futures[executor.submit(step.execute, ctx)] = (step_name, step_start)
+                        futures[executor.submit(step.execute, dict(ctx))] = (step_name, step_start)
 
                     for future in as_completed(futures):
                         step_name, step_start = futures[future]
