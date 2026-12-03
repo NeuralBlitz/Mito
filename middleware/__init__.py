@@ -25,28 +25,50 @@ class MiddlewareContext:
 class CORSMiddleware:
     def __init__(self, allow_origins: List[str] = None, allow_methods: List[str] = None,
                  allow_headers: List[str] = None, max_age: int = 86400):
-        self.allow_origins = allow_origins or ["*"]
-        self.allow_methods = allow_methods or ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
-        self.allow_headers = allow_headers or ["*"]
+        self.allow_origins = [] if allow_origins is None else list(allow_origins)
+        self.allow_methods = ["GET", "POST", "PUT", "DELETE", "OPTIONS"] if allow_methods is None else list(allow_methods)
+        self.allow_headers = [] if allow_headers is None else list(allow_headers)
         self.max_age = max_age
 
+    def _origin(self, ctx):
+        origin = next((v for k, v in ctx.headers.items() if k.lower() == "origin"), None)
+        if not origin:
+            return None
+        if "*" in self.allow_origins:
+            return "*"
+        return origin if origin in self.allow_origins else None
+
     def process_request(self, ctx: MiddlewareContext) -> Optional[Dict]:
-        if ctx.method == "OPTIONS":
-            return {
-                "status": 204,
-                "headers": {
-                    "Access-Control-Allow-Origin": ", ".join(self.allow_origins),
-                    "Access-Control-Allow-Methods": ", ".join(self.allow_methods),
-                    "Access-Control-Allow-Headers": ", ".join(self.allow_headers),
-                    "Access-Control-Max-Age": str(self.max_age),
-                },
-            }
-        return None
+        requested = next((v for k, v in ctx.headers.items() if k.lower() == "access-control-request-method"), None)
+        if ctx.method.upper() != "OPTIONS" or not requested:
+            return None
+        origin = self._origin(ctx)
+        if not origin or requested.upper() not in self.allow_methods:
+            return {"status": 403, "headers": {"Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"}}
+        requested_headers = next((v for k, v in ctx.headers.items() if k.lower() == "access-control-request-headers"), "")
+        allowed = {h.lower() for h in self.allow_headers}
+        if "*" not in allowed and any(h.strip().lower() not in allowed for h in requested_headers.split(",") if h.strip()):
+            return {"status": 403, "headers": {"Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers"}}
+        return {"status": 204, "headers": {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Methods": ", ".join(self.allow_methods),
+            "Access-Control-Allow-Headers": ", ".join(self.allow_headers),
+            "Access-Control-Max-Age": str(self.max_age),
+            "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+        }}
 
     def process_response(self, ctx: MiddlewareContext, response: Dict) -> Dict:
-        headers = response.get("headers", {})
-        headers["Access-Control-Allow-Origin"] = ", ".join(self.allow_origins)
-        response["headers"] = headers
+        headers = response.setdefault("headers", {})
+        origin = self._origin(ctx)
+        for key in list(headers):
+            if key.lower() == "access-control-allow-origin":
+                del headers[key]
+        if origin:
+            headers["Access-Control-Allow-Origin"] = origin
+        vary_key = next((k for k in headers if k.lower() == "vary"), "Vary")
+        vary = [v.strip() for v in headers.get(vary_key, "").split(",") if v.strip()]
+        if "*" not in vary and "origin" not in [v.lower() for v in vary]:
+            headers[vary_key] = ", ".join(vary + ["Origin"])
         return response
 
 
