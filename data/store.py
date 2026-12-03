@@ -229,6 +229,8 @@ class InMemoryCache:
     """LRU cache with TTL support."""
 
     def __init__(self, max_size: int = 1000):
+        if max_size < 1:
+            raise ValueError("max_size must be positive")
         self.cache: OrderedDict[str, Dict] = OrderedDict()
         self.max_size = max_size
         self._hits = 0
@@ -248,7 +250,7 @@ class InMemoryCache:
         return entry["value"]
 
     def set(self, key: str, value: Any, ttl: int = 0):
-        if len(self.cache) >= self.max_size:
+        if key not in self.cache and len(self.cache) >= self.max_size:
             self.cache.popitem(last=False)
         expires = time.time() + ttl if ttl > 0 else 0
         self.cache[key] = {"value": value, "expires": expires, "created": time.time()}
