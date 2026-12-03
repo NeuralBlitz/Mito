@@ -106,7 +106,7 @@ jobs:
       - name: Install Linux Tauri v2 system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends             libwebkit2gtk-4.1-dev build-essential curl wget file             libxdo-dev libssl-dev librsvg2-dev             libayatana-appindicator3-dev patchelf
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev patchelf
       - name: Build web assets used by native host
         working-directory: desktop
         run: |
