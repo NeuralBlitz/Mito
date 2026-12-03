@@ -132,10 +132,12 @@ class Workflow:
         self.context: Dict[str, Any] = {}
 
     def add_step(self, config: StepConfig) -> "Workflow":
+        if config.name in self.steps:
+            raise ValueError(f"Duplicate step: {config.name}")
         step = WorkflowStep(config)
         self.steps[config.name] = step
         self.dependencies[config.name] = set(config.depends_on)
-        self.reverse_deps[config.name] = set()
+        self.reverse_deps.setdefault(config.name, set())
 
         for dep in config.depends_on:
             if dep not in self.reverse_deps:
@@ -156,7 +158,7 @@ class Workflow:
             ready = {s for s in remaining if self.dependencies[s] <= completed}
             if not ready:
                 raise ValueError(f"Circular dependency or missing step: {remaining}")
-            layers.append(list(ready))
+            layers.append(sorted(ready))
             completed.update(ready)
             remaining -= ready
 
