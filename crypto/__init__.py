@@ -189,7 +189,7 @@ def encode_base64(data: str | bytes) -> str:
 
 
 def decode_base64(data: str) -> bytes:
-    return base64.b64decode(data)
+    return base64.b64decode(data, validate=True)
 
 
 def encode_url64(data: str | bytes) -> str:
@@ -199,7 +199,10 @@ def encode_url64(data: str | bytes) -> str:
 
 
 def decode_url64(data: str) -> bytes:
-    return base64.urlsafe_b64decode(data)
+    import re
+    if not isinstance(data, str) or re.fullmatch(r"[A-Za-z0-9_-]*={0,2}", data) is None:
+        raise ValueError("Invalid URL-safe base64")
+    return base64.b64decode(data, altchars=b"-_", validate=True)
 
 
 # ========== JWT ==========
