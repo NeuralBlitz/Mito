@@ -59,7 +59,8 @@ class HTTPClient:
         session = self._get_session()
 
         last_error = None
-        for attempt in range(self.max_retries + 1):
+        retries = self.max_retries if method.upper() in {"GET", "HEAD", "OPTIONS"} and not files and data is None else 0
+        for attempt in range(retries + 1):
             try:
                 start = time.time()
                 resp = session.request(
@@ -84,7 +85,7 @@ class HTTPClient:
                 )
             except requests.exceptions.RequestException as e:
                 last_error = e
-                if attempt < self.max_retries:
+                if attempt < retries:
                     time.sleep(self.retry_delay * (attempt + 1))
                     logger.warning(f"Request attempt {attempt + 1} failed: {e}")
 
