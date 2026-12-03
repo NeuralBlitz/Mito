@@ -66,12 +66,18 @@ def title_case(text: str) -> str:
 
 
 def random_string(length: int = 16, chars: str = None) -> str:
-    chars = chars or string.ascii_letters + string.digits
+    if type(length) is not int or length < 0:
+        raise ValueError("length must be a nonnegative integer")
+    chars = string.ascii_letters + string.digits if chars is None else chars
+    if not isinstance(chars, str) or not chars:
+        raise ValueError("chars must be a nonempty string")
     return "".join(secrets.choice(chars) for _ in range(length))
 
 
 def random_hex(length: int = 32) -> str:
-    return secrets.token_hex(length // 2 + 1)[:length]
+    if type(length) is not int or length < 0:
+        raise ValueError("length must be a nonnegative integer")
+    return secrets.token_hex((length + 1) // 2)[:length]
 
 
 def random_uuid() -> str:
