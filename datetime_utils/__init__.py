@@ -155,16 +155,22 @@ class Timer:
 
     def start(self):
         self.start_time = time.perf_counter()
+        self.end_time = None
         return self
 
     def stop(self) -> float:
-        self.end_time = time.perf_counter()
+        if self.start_time is None:
+            raise RuntimeError("Timer has not started")
+        if self.end_time is None:
+            self.end_time = time.perf_counter()
         return self.elapsed
 
     @property
     def elapsed(self) -> float:
-        end = self.end_time or time.perf_counter()
-        return end - (self.start_time or end)
+        if self.start_time is None:
+            return 0.0
+        end = self.end_time if self.end_time is not None else time.perf_counter()
+        return end - self.start_time
 
     @property
     def elapsed_ms(self) -> float:
