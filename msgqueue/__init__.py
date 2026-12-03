@@ -5,6 +5,7 @@ In-memory and file-backed task queue with priorities and dead letter support
 
 import json
 import logging
+import hashlib
 import time
 import uuid
 from typing import Dict, List, Optional, Any, Callable
@@ -190,8 +191,12 @@ class MessageQueue:
         if not self.persist_dir:
             return
         try:
-            file_path = self.persist_dir / f"{message.queue}.jsonl"
-            with open(file_path, "a") as f:
-                f.write(json.dumps(asdict(message)) + "\n")
+            safe_name = hashlib.sha256(message.queue.encode("utf-8")).hexdigest()
+            file_path = self.persist_dir / f"{safe_name}.jsonl"
+            payload = asdict(message)
+            payload["priority"] = message.priority.value
+            payload["state"] = message.state.value
+            with open(file_path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(payload) + "\n")
         except Exception as e:
             logger.error(f"Failed to persist message: {e}")
