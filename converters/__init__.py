@@ -201,7 +201,8 @@ def json_to_csv(data: List[Dict]) -> str:
     if not data:
         return ""
     output = io.StringIO()
-    writer = csv.DictWriter(output, fieldnames=data[0].keys(), extrasaction="ignore")
+    fieldnames = list(dict.fromkeys(key for row in data for key in row))
+    writer = csv.DictWriter(output, fieldnames=fieldnames)
     writer.writeheader()
     writer.writerows(data)
     return output.getvalue()
