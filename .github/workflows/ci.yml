@@ -33,7 +33,7 @@ jobs:
       - name: Compile Python modules
         run: python -m compileall -q server config agents tests
       - name: Validate API imports and FastAPI route signatures
-        run: python -m pytest tests/test_server.py tests/test_api_security.py tests/test_lockfile_consistency.py -q
+        run: python -m pytest tests/test_server.py tests/test_api_security.py tests/test_lockfile_consistency.py tests/test_python_requirements.py -q
 
   node-install:
     runs-on: ubuntu-latest
