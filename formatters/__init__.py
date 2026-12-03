@@ -131,11 +131,14 @@ def markdown_table(data: List[Dict], columns: List[str] = None) -> str:
     if not columns:
         columns = list(data[0].keys())
 
-    header = "| " + " | ".join(columns) + " |"
+    def escape_cell(value):
+        return str(value).replace("\\", "\\\\").replace("|", "\\|").replace("\r\n", "<br>").replace("\r", "<br>").replace("\n", "<br>")
+
+    header = "| " + " | ".join(escape_cell(col) for col in columns) + " |"
     separator = "| " + " | ".join("---" for _ in columns) + " |"
     rows = []
     for row in data:
-        line = "| " + " | ".join(str(row.get(col, "")) for col in columns) + " |"
+        line = "| " + " | ".join(escape_cell(row.get(col, "")) for col in columns) + " |"
         rows.append(line)
 
     return f"{header}\n{separator}\n" + "\n".join(rows)
