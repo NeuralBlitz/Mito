@@ -17,10 +17,12 @@ def is_url(value: str) -> bool:
 
 
 def is_ipv4(value: str) -> bool:
-    parts = value.split(".")
-    if len(parts) != 4:
+    import ipaddress
+    try:
+        ipaddress.IPv4Address(value)
+        return isinstance(value, str)
+    except (ValueError, TypeError):
         return False
-    return all(p.isdigit() and 0 <= int(p) <= 255 for p in parts)
 
 
 def is_ipv6(value: str) -> bool:
