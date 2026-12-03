@@ -58,9 +58,21 @@ class VectorStore:
         if self.embeddings is None:
             self.build_index()
         
-        similarities = np.dot(self.embeddings, query_emb) / (
-            np.linalg.norm(self.embeddings, axis=1) * np.linalg.norm(query_emb)
-        )
+        embeddings = np.asarray(self.embeddings, dtype=float)
+        query_emb = np.asarray(query_emb, dtype=float)
+        if embeddings.ndim != 2 or query_emb.ndim != 1 or embeddings.shape[1] != query_emb.shape[0]:
+            raise ValueError("Embedding dimensions do not match")
+        if not np.isfinite(embeddings).all() or not np.isfinite(query_emb).all():
+            raise ValueError("Embeddings must contain finite values")
+        row_scale = np.max(np.abs(embeddings), axis=1, keepdims=True)
+        query_scale = np.max(np.abs(query_emb))
+        if query_scale == 0:
+            return []
+        normalized = np.divide(embeddings, row_scale, out=np.zeros_like(embeddings), where=row_scale != 0)
+        query_unit = query_emb / query_scale
+        denominator = np.linalg.norm(normalized, axis=1) * np.linalg.norm(query_unit)
+        similarities = np.divide(normalized @ query_unit, denominator, out=np.full(len(embeddings), -np.inf), where=denominator != 0)
+        similarities = np.where(np.isfinite(similarities), np.clip(similarities, -1, 1), -np.inf)
         
         top_indices = np.argsort(similarities)[-top_k:][::-1]
         
