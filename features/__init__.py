@@ -133,6 +133,11 @@ class FeatureFlagManager:
         if flag.expires_at and time.time() > flag.expires_at:
             return False
 
+        if flag.rollout_percentage <= 0:
+            return False
+        if (flag.allowed_users or flag.rollout_percentage < 100) and not user_id:
+            return False
+
         if user_id:
             if user_id in flag.blocked_users:
                 return False
@@ -142,7 +147,7 @@ class FeatureFlagManager:
             if flag.rollout_percentage < 100:
                 hash_val = int(hashlib.md5(f"{flag_name}:{user_id}".encode()).hexdigest(), 16)
                 user_pct = (hash_val % 10000) / 100.0
-                if user_pct > flag.rollout_percentage:
+                if user_pct >= flag.rollout_percentage:
                     return False
 
         if context and flag.segments:
