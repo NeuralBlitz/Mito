@@ -63,12 +63,18 @@ def parse_dot_notation(data: Dict[str, Any]) -> Dict[str, Any]:
     result = {}
     for key, value in data.items():
         parts = key.split(".")
+        if not all(parts):
+            raise ValueError(f"Empty dot path component: {key}")
         current = result
         for part in parts[:-1]:
             if part not in current:
                 current[part] = {}
+            elif not isinstance(current[part], dict):
+                raise ValueError(f"Conflicting dot path: {key}")
             current = current[part]
-        current[parts[-1]] = value
+        if parts[-1] in current:
+            raise ValueError(f"Conflicting dot path: {key}")
+        current[parts[-1]] = value.copy() if isinstance(value, dict) else value
     return result
 
 
