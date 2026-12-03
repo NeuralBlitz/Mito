@@ -446,7 +446,12 @@ class PluginManager:
     def execute_command(self, command: str, **kwargs) -> Any:
         if command in self.command_registry:
             result = self.command_registry[command](**kwargs)
-            asyncio.create_task(self.event_bus.publish("command.executed", command, result))
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                asyncio.run(self.event_bus.publish("command.executed", command, result))
+            else:
+                loop.create_task(self.event_bus.publish("command.executed", command, result))
             return result
         
         raise ValueError(f"Command '{command}' not found")
