@@ -1,0 +1,9 @@
+# Lightweight FastAPI runtime for explicit MITO_DEPENDENCY_PROFILE=api smoke builds.
+# This profile proves HTTP/auth startup only. It does not include model inference.
+fastapi>=0.162.2
+uvicorn>=0.23.0
+pydantic>=2.0.0
+python-jose[cryptography]>=3.3.0
+python-multipart>=0.0.33
+prometheus-client>=0.17.0
+pyyaml>=6.0
