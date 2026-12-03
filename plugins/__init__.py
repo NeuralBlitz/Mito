@@ -406,12 +406,17 @@ class PluginManager:
             raise ValueError(f"Plugin not found: {name}")
         
         plugin = self.plugins[name]
+        if plugin.info.state == PluginState.ENABLED:
+            return
         
         deps = self.dependency_resolver.resolve(name)
         for dep in deps[:-1]:
             if dep in self.plugins and self.plugins[dep].info.state != PluginState.ENABLED:
                 await self.enable_plugin(dep)
         
+        for cmd_name in plugin.commands:
+            if cmd_name in self.command_registry:
+                raise ValueError(f"Command already registered: {cmd_name}")
         lifecycle = PluginLifecycle(plugin)
         await lifecycle.on_enable()
         
@@ -429,8 +434,8 @@ class PluginManager:
         await lifecycle.on_disable()
         
         for cmd_name in plugin.commands.keys():
-            if cmd_name in self.command_registry:
-                del self.command_registry[cmd_name]
+            if self.command_registry.get(cmd_name) is plugin.commands[cmd_name]:
+                self.command_registry.pop(cmd_name, None)
         
         await self.event_bus.publish("plugin.disabled", plugin)
     
