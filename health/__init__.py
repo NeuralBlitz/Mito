@@ -43,9 +43,12 @@ class HealthCheck:
         start = time.time()
         try:
             from concurrent.futures import ThreadPoolExecutor
-            with ThreadPoolExecutor(max_workers=1) as executor:
+            executor = ThreadPoolExecutor(max_workers=1)
+            try:
                 future = executor.submit(self.check_func)
                 result = future.result(timeout=self.timeout)
+            finally:
+                executor.shutdown(wait=False, cancel_futures=True)
 
             duration = (time.time() - start) * 1000
             if isinstance(result, dict):
@@ -61,7 +64,7 @@ class HealthCheck:
         except Exception as e:
             duration = (time.time() - start) * 1000
             check = CheckResult(
-                self.name, HealthStatus.UNHEALTHY, str(e), duration, time.time()
+                self.name, HealthStatus.UNHEALTHY, str(e) or type(e).__name__, duration, time.time()
             )
 
         self.last_result = check
