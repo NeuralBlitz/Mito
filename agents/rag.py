@@ -51,6 +51,8 @@ class VectorStore:
         top_k: int = 5,
         threshold: float = 0.0
     ) -> List[Dict[str, Any]]:
+        if top_k <= 0 or not self.documents:
+            return []
         embedder = self._get_embedder()
         
         query_emb = embedder.embed(query)
