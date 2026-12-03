@@ -88,8 +88,21 @@ class VectorStore:
             ]
         }
         
-        with open(path, 'w') as f:
-            json.dump(data, f, indent=2)
+        import os
+        import tempfile
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent, delete=False) as output:
+                temporary = Path(output.name)
+                json.dump(data, output, indent=2)
+                output.flush()
+                os.fsync(output.fileno())
+            os.replace(temporary, target)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
     
     def load(self, path: str):
         with open(path, 'r') as f:
