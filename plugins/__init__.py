@@ -264,9 +264,12 @@ class PluginRepository:
     def _get_local_manifest(self) -> List[PluginMetadata]:
         manifest_file = self.cache_dir / "manifest.json"
         if manifest_file.exists():
-            with open(manifest_file) as f:
-                data = json.load(f)
+            try:
+                with open(manifest_file, encoding="utf-8") as f:
+                    data = json.load(f)
                 return [PluginMetadata(**p) for p in data.get("plugins", [])]
+            except (OSError, ValueError, TypeError, AttributeError) as exc:
+                logger.warning("Invalid local plugin manifest: %s", exc)
         return []
     
     async def download_plugin(self, metadata: PluginMetadata) -> Path:
