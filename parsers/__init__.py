@@ -143,9 +143,14 @@ def format_size(size_bytes: int) -> str:
 
 
 def parse_duration(duration_str: str) -> float:
+    import math
     duration_str = duration_str.strip().lower()
     units = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
-    for unit, multiplier in units.items():
-        if duration_str.endswith(unit):
-            return float(duration_str[:-1]) * multiplier
-    return float(duration_str)
+    multiplier = 1
+    if duration_str and duration_str[-1] in units:
+        multiplier = units[duration_str[-1]]
+        duration_str = duration_str[:-1]
+    duration = float(duration_str) * multiplier
+    if not math.isfinite(duration) or duration < 0:
+        raise ValueError("Duration must be finite and nonnegative")
+    return duration
