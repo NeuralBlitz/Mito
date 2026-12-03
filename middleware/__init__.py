@@ -198,4 +198,5 @@ class MiddlewareStack:
         for mw in self.middlewares:
             if hasattr(mw, "process_error"):
                 return mw.process_error(ctx, error)
-        return {"status": 500, "body": {"error": str(error)}}
+        logger.error("[%s] Unhandled middleware error: %s", ctx.request_id, type(error).__name__)
+        return {"status": 500, "body": {"error": "Internal server error", "request_id": ctx.request_id}}
