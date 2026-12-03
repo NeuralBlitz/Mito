@@ -46,36 +46,8 @@ def xml_to_dict(xml_string: str) -> Dict:
 
 
 def toml_to_dict(text: str) -> Dict[str, Any]:
-    result = {}
-    current_section = result
-
-    for line in text.strip().split("\n"):
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if line.startswith("[") and line.endswith("]"):
-            section = line[1:-1]
-            parts = section.split(".")
-            current_section = result
-            for part in parts:
-                if part not in current_section:
-                    current_section[part] = {}
-                current_section = current_section[part]
-        elif "=" in line:
-            key, value = line.split("=", 1)
-            key = key.strip()
-            value = value.strip().strip("\"'")
-            if value == "true":
-                value = True
-            elif value == "false":
-                value = False
-            elif value.isdigit():
-                value = int(value)
-            elif re.match(r"^\d+\.\d+$", value):
-                value = float(value)
-            current_section[key] = value
-
-    return result
+    import tomllib
+    return tomllib.loads(text)
 
 
 def dict_to_toml(data: Dict, prefix: str = "") -> str:
