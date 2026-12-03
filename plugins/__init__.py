@@ -270,7 +270,13 @@ class PluginRepository:
         return []
     
     async def download_plugin(self, metadata: PluginMetadata) -> Path:
+        import re
+        for value in (metadata.name, metadata.version):
+            if not isinstance(value, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]*", value) is None:
+                raise ValueError("Invalid plugin name or version")
         cache_file = self.cache_dir / f"{metadata.name}-{metadata.version}.py"
+        if cache_file.is_symlink():
+            raise ValueError("Plugin cache entry must not be a symlink")
         
         if cache_file.exists():
             return cache_file
