@@ -255,6 +255,8 @@ class EventStore:
 
     def query(self, event_type: str = None, start: float = None, end: float = None,
               limit: int = 1000) -> List[Event]:
+        if limit <= 0:
+            return []
         results = []
         for file_path in sorted(self.store_dir.glob("*.jsonl"), reverse=True):
             with open(file_path) as f:
