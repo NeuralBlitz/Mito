@@ -81,10 +81,10 @@ def is_alphanumeric(value: str) -> bool:
 
 
 def is_numeric(value: str) -> bool:
+    import math
     try:
-        float(value)
-        return True
-    except ValueError:
+        return not isinstance(value, bool) and math.isfinite(float(value))
+    except (ValueError, TypeError, OverflowError):
         return False
 
 
