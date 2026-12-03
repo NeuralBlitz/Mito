@@ -3,7 +3,7 @@ Mito Observability - Metrics, Rate Limiting, Security
 """
 
 import time
-import hashlib
+import secrets
 from typing import Dict, Optional, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -61,7 +61,7 @@ class APIKeyManager:
         self.keys: Dict[str, Dict] = {}
     
     def create_key(self, name: str, rate_limit: int = 100) -> str:
-        key = hashlib.sha256(f"{name}{time.time()}".encode()).hexdigest()[:32]
+        key = secrets.token_urlsafe(32)  # 256 bits of OS-backed entropy
         self.keys[key] = {
             "name": name,
             "rate_limit": rate_limit,
