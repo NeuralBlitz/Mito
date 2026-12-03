@@ -177,6 +177,11 @@ class Bulkhead:
     """Limits concurrent calls to a resource."""
 
     def __init__(self, name: str, max_concurrent: int = 10, max_wait: float = 0):
+        import math
+        if type(max_concurrent) is not int or max_concurrent < 1:
+            raise ValueError("max_concurrent must be a positive integer")
+        if not math.isfinite(max_wait) or max_wait < 0:
+            raise ValueError("max_wait must be finite and nonnegative")
         self.name = name
         self.max_concurrent = max_concurrent
         self.max_wait = max_wait
@@ -186,7 +191,7 @@ class Bulkhead:
         self._lock = threading.Lock()
 
     def call(self, func: Callable, *args, **kwargs) -> Any:
-        acquired = self.semaphore.acquire(timeout=self.max_wait if self.max_wait > 0 else None)
+        acquired = self.semaphore.acquire(timeout=self.max_wait)
         if not acquired:
             with self._lock:
                 self.rejected += 1
