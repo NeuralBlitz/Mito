@@ -172,6 +172,10 @@ class EventBus:
                 return []
 
         self.history.append(event)
+        if len(self.history) > self._max_history:
+            self.history = self.history[-self._max_history:]
+        if self.persist_dir:
+            self._persist_event(event)
 
         results = []
         handlers = self._subscribers_by_type.get(event.type, [])
