@@ -32,7 +32,7 @@ def load_json(filepath: str) -> Any:
 def to_yaml(data: Any) -> str:
     try:
         import yaml
-        return yaml.dump(data, default_flow_style=False, allow_unicode=True)
+        return yaml.safe_dump(data, default_flow_style=False, allow_unicode=True)
     except ImportError:
         raise ImportError("PyYAML not installed. Install with: pip install pyyaml")
 
