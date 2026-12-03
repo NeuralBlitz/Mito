@@ -149,7 +149,8 @@ class EventBus:
         handlers = self._subscribers_by_type.get(event.type, [])
 
         wildcard_handlers = self._subscribers_by_type.get("*", [])
-        all_handlers = sorted(handlers + wildcard_handlers, key=lambda h: h.priority, reverse=True)
+        unique_handlers = {id(handler): handler for handler in handlers + wildcard_handlers}
+        all_handlers = sorted(unique_handlers.values(), key=lambda h: h.priority, reverse=True)
 
         for handler in all_handlers:
             if handler.matches(event):
@@ -176,7 +177,8 @@ class EventBus:
         results = []
         handlers = self._subscribers_by_type.get(event.type, [])
         wildcard_handlers = self._subscribers_by_type.get("*", [])
-        all_handlers = sorted(handlers + wildcard_handlers, key=lambda h: h.priority, reverse=True)
+        unique_handlers = {id(handler): handler for handler in handlers + wildcard_handlers}
+        all_handlers = sorted(unique_handlers.values(), key=lambda h: h.priority, reverse=True)
 
         for handler in all_handlers:
             if handler.matches(event):
