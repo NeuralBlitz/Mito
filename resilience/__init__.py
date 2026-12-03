@@ -122,6 +122,13 @@ class RetryPolicy:
     def __init__(self, max_attempts: int = 3, base_delay: float = 1.0,
                  max_delay: float = 30.0, exponential: bool = True,
                  jitter: bool = True, retry_on: tuple = (Exception,)):
+        import math
+        if type(max_attempts) is not int or max_attempts < 1:
+            raise ValueError("max_attempts must be a positive integer")
+        if not math.isfinite(base_delay) or base_delay < 0:
+            raise ValueError("base_delay must be finite and nonnegative")
+        if not math.isfinite(max_delay) or max_delay < 0:
+            raise ValueError("max_delay must be finite and nonnegative")
         self.max_attempts = max_attempts
         self.base_delay = base_delay
         self.max_delay = max_delay
