@@ -287,46 +287,20 @@ fn execute_command(
     args: HashMap<String, String>,
     state: State<MitoState>,
 ) -> Result<String, String> {
-    info!("Executing command: {} with args: {:?}", command, args);
-    
+    let _ = args;
     let commands = state.commands.lock().map_err(|e| e.to_string())?;
-    let cmd = commands.iter().find(|c| c.name == command);
-    
-    match cmd {
-        Some(_) => {
-            Ok(format!("Command '{}' would execute with args: {:?}", command, args))
-        }
-        None => Err(format!("Unknown command: {}", command)),
+    if !commands.iter().any(|entry| entry.name == command) {
+        return Err(format!("Unknown command: {}", command));
     }
+    // Do not claim success for stubbed model operations.
+    Err("Native command execution is not implemented yet".to_string())
 }
 
 #[tauri::command]
 async fn run_mito_command(command: String, args: Vec<String>) -> Result<String, String> {
-    info!("Running mito command: {} {:?}", command, args);
-    
-    let mut cmd_args = vec![command];
-    cmd_args.extend(args);
-    
-    #[cfg(target_os = "windows")]
-    {
-        let output = std::process::Command::new("cmd")
-            .args(["/C", "mito"])
-            .args(&cmd_args)
-            .output()
-            .map_err(|e| e.to_string())?;
-        
-        Ok(String::from_utf8_lossy(&output.stdout).to_string())
-    }
-    
-    #[cfg(not(target_os = "windows"))]
-    {
-        let output = std::process::Command::new("./mito")
-            .args(&cmd_args)
-            .output()
-            .map_err(|e| e.to_string())?;
-        
-        Ok(String::from_utf8_lossy(&output.stdout).to_string())
-    }
+    let _ = (command, args);
+    // Do not launch relative ./mito or an unverified executable on the user's host.
+    Err("External Mito CLI execution is disabled until a packaged executable and execution policy are verified".to_string())
 }
 
 #[tauri::command]
