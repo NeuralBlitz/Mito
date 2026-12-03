@@ -75,3 +75,31 @@ GitHub Actions runs C++ CLI smoke tests and lightweight FastAPI import/route
 tests, but not model inference, full Docker builds, or the full Python suite.
 On a fully provisioned environment, `make test` now propagates pytest
 errors rather than printing an erroneous success message.
+
+## Container build profiles and smoke validation
+
+The default Docker build keeps the full Python/ML dependency behavior. It
+remains resource-intensive and **has not yet passed a full image build or
+model-inference validation**.
+
+For an isolated HTTP/auth startup smoke test, select the lightweight profile:
+
+```sh
+docker build -f deploy/Dockerfile --build-arg MITO_DEPENDENCY_PROFILE=api -t mito:api-smoke .
+docker run --rm -p 127.0.0.1:18080:8000 -e MITO_AUTH_MODE=strict mito:api-smoke
+# In another shell:
+curl --fail http://127.0.0.1:18080/
+curl -i http://127.0.0.1:18080/tools
+```
+
+The root endpoint should return a running status; `/tools` should return
+**HTTP 503** without configured API credentials, demonstrating fail-closed
+behavior. The API profile only installs `requirements-api.txt`. It is not
+an inference-capable distribution: AI routes still require the separately
+provisioned ML stack from `requirements.txt`.
+
+The new `docker-api-smoke` CI gate builds and launches the small image and
+probes the public root and protected endpoints. This deliberately does not
+assert the full image's dependencies, CUDA/accelerator support, or generation.
+Its Docker `HEALTHCHECK` covers process-level HTTP availability only, not
+model readiness or external service health.

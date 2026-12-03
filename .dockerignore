@@ -1,0 +1,19 @@
+# Source control and local build outputs must not enter Docker build contexts.
+.git
+.github
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.venv
+**/venv
+**/node_modules
+**/dist
+**/build
+**/*.egg-info
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.log
+.coverage
+htmlcov
