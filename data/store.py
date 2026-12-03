@@ -9,6 +9,7 @@ import time
 import hashlib
 import sqlite3
 import threading
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Callable
 from dataclasses import dataclass
@@ -324,8 +325,18 @@ class DiskCache:
     def set(self, key: str, value: Any, ttl: int = 0):
         path = self._get_path(key)
         expires = time.time() + ttl if ttl > 0 else 0
-        with open(path, 'w') as f:
-            json.dump({"value": value, "expires": expires, "key": key}, f)
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                    dir=self.cache_dir, prefix=".mito-cache-", delete=False) as f:
+                temporary = Path(f.name)
+                json.dump({"value": value, "expires": expires, "key": key}, f)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(temporary, path)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
 
     def delete(self, key: str) -> bool:
         path = self._get_path(key)
