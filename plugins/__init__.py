@@ -335,14 +335,21 @@ class PluginManager:
         
         discovered = []
         
-        for path in self.plugin_dir.glob("*.py"):
+        for path in sorted(self.plugin_dir.glob("*.py")):
             if path.stem.startswith("_"):
                 continue
             
             plugin = self._load_plugin(path)
             if plugin:
+                name = plugin.metadata.name
+                if name in self.plugins:
+                    logger.warning("Ignoring duplicate discovered plugin: %s", name)
+                    continue
                 discovered.append(plugin)
-                self.plugins[plugin.metadata.name] = plugin
+                self.plugins[name] = plugin
+                self.dependency_resolver.add_plugin(
+                    name, [PluginDependency(dep, "") for dep in plugin.metadata.dependencies]
+                )
         
         return discovered
     
@@ -391,7 +398,7 @@ class PluginManager:
         self.plugins[name] = plugin
         self.dependency_resolver.add_plugin(
             name, 
-            [PluginDependency(d) for d in metadata.dependencies]
+            [PluginDependency(d, "") for d in metadata.dependencies]
         )
         
         return plugin
