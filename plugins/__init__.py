@@ -231,6 +231,7 @@ class PluginLifecycle:
         logger.info(f"Uninstalling plugin: {self.plugin.metadata.name}")
         self.plugin.info.state = PluginState.DISCOVERED
         self.plugin.info.installed_at = None
+        self.plugin.info.enabled_at = None
     
     async def on_enable(self):
         self.plugin.enable()
@@ -395,11 +396,11 @@ class PluginManager:
         if name in self.plugins:
             plugin = self.plugins[name]
             lifecycle = PluginLifecycle(plugin)
-            await lifecycle.on_uninstall()
-            
-            if name in self.plugins:
+            if plugin.info.state == PluginState.ENABLED:
                 await self.disable_plugin(name)
+            await lifecycle.on_uninstall()
             del self.plugins[name]
+            self.dependency_resolver.graph.pop(name, None)
     
     async def enable_plugin(self, name: str):
         if name not in self.plugins:
