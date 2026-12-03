@@ -151,17 +151,22 @@ class DependencyResolver:
     
     def resolve(self, plugin_name: str) -> List[str]:
         visited = set()
+        visiting = set()
         result = []
         
         def visit(name: str):
             if name in visited:
                 return
-            visited.add(name)
-            
+            if name in visiting:
+                raise ValueError(f"Dependency cycle at {name}")
+            visiting.add(name)
             for dep in self.graph.get(name, []):
                 if dep.name in self.graph:
                     visit(dep.name)
-            
+                elif not dep.optional:
+                    raise ValueError(f"Missing required dependency: {dep.name}")
+            visiting.remove(name)
+            visited.add(name)
             result.append(name)
         
         visit(plugin_name)
