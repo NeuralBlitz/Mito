@@ -44,12 +44,11 @@ def uuid4() -> str:
 def uuid7() -> str:
     import time
     ts = int(time.time() * 1000)
-    rand = secrets.randbits(74)
-    uuid_int = (ts << 74) | rand
-    uuid_int &= ~(0xF << 76)
-    uuid_int |= 7 << 76
-    uuid_int &= ~(3 << 62)
-    uuid_int |= 2 << 62
+    if not 0 <= ts < (1 << 48):
+        raise ValueError("UUIDv7 timestamp outside 48-bit range")
+    rand_a = secrets.randbits(12)
+    rand_b = secrets.randbits(62)
+    uuid_int = (ts << 80) | (7 << 76) | (rand_a << 64) | (2 << 62) | rand_b
     return str(uuid.UUID(int=uuid_int))
 
 
