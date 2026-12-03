@@ -36,8 +36,10 @@ def is_hex_color(value: str) -> bool:
 
 
 def is_credit_card(value: str) -> bool:
-    digits = re.sub(r"\D", "", value)
-    if len(digits) < 13 or len(digits) > 19:
+    if not isinstance(value, str) or re.fullmatch(r"[0-9 -]+", value) is None:
+        return False
+    digits = value.replace(" ", "").replace("-", "")
+    if not digits.strip("0") or len(digits) < 13 or len(digits) > 19:
         return False
     total = 0
     for i, d in enumerate(reversed(digits)):
