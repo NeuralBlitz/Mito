@@ -58,7 +58,7 @@ class CronExpression:
             self._match_field(dt.hour, self.hour) and
             self._match_field(dt.day, self.day) and
             self._match_field(dt.month, self.month) and
-            self._match_field(dt.weekday(), self.weekday)
+            self._match_field((dt.weekday() + 1) % 7, self.weekday)
         )
 
     def _match_field(self, value: int, spec: str) -> bool:
