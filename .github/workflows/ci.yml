@@ -93,6 +93,19 @@ jobs:
           inference_status="$(curl --silent --show-error -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"prompt":"smoke"}' http://127.0.0.1:18080/generate)"
           test "$inference_status" = "503"
 
+  python-core-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install lightweight core-test dependencies
+        run: python -m pip install --disable-pip-version-check pytest pyyaml requests prometheus-client
+      - name: Exercise focused regression suite
+        run: PYTHONPATH=. python -m pytest tests/regressions -q
+
   native-tauri-check:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
