@@ -160,13 +160,13 @@ def header(text: str, level: int = 1) -> str:
 def diff_table(before: Dict, after: Dict) -> str:
     all_keys = set(before.keys()) | set(after.keys())
     rows = []
+    missing = object()
     for key in sorted(all_keys):
-        b = before.get(key, "(missing)")
-        a = after.get(key, "(missing)")
-        if b != a:
-            rows.append({"field": key, "before": str(b), "after": str(a), "changed": "✓"})
-        else:
-            rows.append({"field": key, "before": str(b), "after": str(a), "changed": ""})
+        b = before.get(key, missing)
+        a = after.get(key, missing)
+        rows.append({"field": key, "before": "(missing)" if b is missing else str(b),
+                     "after": "(missing)" if a is missing else str(a),
+                     "changed": "✓" if b != a else ""})
     return table(rows, ["field", "before", "after", "changed"])
 
 
