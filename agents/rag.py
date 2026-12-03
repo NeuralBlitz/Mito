@@ -5,6 +5,7 @@ RAG (Retrieval Augmented Generation) System
 from typing import List, Dict, Any, Optional
 from pathlib import Path
 import json
+from copy import deepcopy
 import numpy as np
 
 
@@ -12,7 +13,7 @@ import numpy as np
 class Document:
     def __init__(self, content: str, metadata: Optional[Dict] = None):
         self.content = content
-        self.metadata = metadata or {}
+        self.metadata = deepcopy(metadata) if metadata is not None else {}
         self.embedding: Optional[np.ndarray] = None
     
     def __repr__(self):
@@ -71,7 +72,7 @@ class VectorStore:
                     "document": self.documents[idx],
                     "score": float(similarities[idx]),
                     "content": self.documents[idx].content,
-                    "metadata": self.documents[idx].metadata
+                    "metadata": deepcopy(self.documents[idx].metadata)
                 })
         
         return results
