@@ -131,7 +131,9 @@ def rgb_to_hex(r: int, g: int, b: int) -> str:
 
 
 def hex_to_rgb(hex_str: str) -> tuple:
-    hex_str = hex_str.lstrip("#")
+    if not isinstance(hex_str, str) or re.fullmatch(r"#?[0-9a-fA-F]{6}", hex_str) is None:
+        raise ValueError("Expected a six-digit RGB hexadecimal color")
+    hex_str = hex_str.removeprefix("#")
     return tuple(int(hex_str[i:i+2], 16) for i in (0, 2, 4))
 
 
