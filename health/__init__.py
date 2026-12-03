@@ -32,6 +32,11 @@ class CheckResult:
 class HealthCheck:
     def __init__(self, name: str, check_func: Callable, critical: bool = True,
                  timeout: float = 5.0, tags: List[str] = None):
+        import math
+        if not callable(check_func):
+            raise TypeError("check_func must be callable")
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("timeout must be finite and positive")
         self.name = name
         self.check_func = check_func
         self.critical = critical
