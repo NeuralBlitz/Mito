@@ -164,6 +164,11 @@ class Workflow:
 
     def execute(self, context: Dict[str, Any] = None, max_workers: int = 4,
                 on_step: Callable = None) -> WorkflowResult:
+        for step in self.steps.values():
+            step.status = StepStatus.PENDING
+            step.result = None
+            step.error = ""
+            step.attempts = 0
         ctx = {**self.context, **(context or {})}
         step_results: Dict[str, StepResult] = {}
         start_time = time.time()
