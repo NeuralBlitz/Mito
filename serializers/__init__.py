@@ -65,7 +65,7 @@ def to_csv(rows: List[Dict], columns: List[str] = None) -> str:
     if not rows:
         return ""
     if not columns:
-        columns = list(rows[0].keys())
+        columns = list(dict.fromkeys(key for row in rows for key in row))
     writer = csv.DictWriter(output, fieldnames=columns, extrasaction="ignore")
     writer.writeheader()
     writer.writerows(rows)
@@ -83,7 +83,7 @@ def save_csv(rows: List[Dict], filepath: str, columns: List[str] = None):
         if not rows:
             return
         if not columns:
-            columns = list(rows[0].keys())
+            columns = list(dict.fromkeys(key for row in rows for key in row))
         writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
