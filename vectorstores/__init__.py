@@ -25,12 +25,18 @@ class VectorDocument:
     def cosine_similarity(self, other: List[float]) -> float:
         if len(self.embedding) != len(other):
             return 0.0
-        dot = sum(a * b for a, b in zip(self.embedding, other))
-        norm_a = math.sqrt(sum(a * a for a in self.embedding))
-        norm_b = math.sqrt(sum(b * b for b in other))
-        if norm_a == 0 or norm_b == 0:
+        if not all(math.isfinite(v) for v in self.embedding) or not all(math.isfinite(v) for v in other):
+            raise ValueError("Cosine similarity requires finite coordinates")
+        scale_a = max(map(abs, self.embedding), default=0)
+        scale_b = max(map(abs, other), default=0)
+        if not scale_a or not scale_b:
             return 0.0
-        return dot / (norm_a * norm_b)
+        a = [v / scale_a for v in self.embedding]
+        b = [v / scale_b for v in other]
+        norm_a = math.hypot(*a)
+        norm_b = math.hypot(*b)
+        score = math.fsum((x / norm_a) * (y / norm_b) for x, y in zip(a, b))
+        return max(-1.0, min(1.0, score))
 
 
 class VectorStore:
