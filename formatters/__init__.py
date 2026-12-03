@@ -47,20 +47,29 @@ def table(data: List[Dict], columns: List[str] = None, max_width: int = 30) -> s
     if not columns:
         columns = list(data[0].keys())
 
-    widths = {col: len(col) for col in columns}
+    if max_width < 1:
+        raise ValueError("max_width must be positive")
+
+    def truncate(value):
+        value = str(value)
+        if len(value) <= max_width:
+            return value
+        if max_width <= 3:
+            return value[:max_width]
+        return value[:max_width - 3] + "..."
+
+    widths = {col: len(truncate(col)) for col in columns}
     for row in data:
         for col in columns:
-            val = str(row.get(col, ""))
-            if len(val) > max_width:
-                val = val[:max_width - 3] + "..."
+            val = truncate(row.get(col, ""))
             widths[col] = max(widths[col], len(val))
 
-    header = " | ".join(col.ljust(widths[col]) for col in columns)
+    header = " | ".join(truncate(col).ljust(widths[col]) for col in columns)
     separator = "-+-".join("-" * widths[col] for col in columns)
     rows = []
     for row in data:
         line = " | ".join(
-            str(row.get(col, "")).ljust(widths[col])[:max_width]
+            truncate(row.get(col, "")).ljust(widths[col])
             for col in columns
         )
         rows.append(line)
