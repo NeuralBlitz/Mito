@@ -69,6 +69,8 @@ class CronExpression:
         if "/" in spec:
             base, step = spec.split("/")
             step = int(step)
+            if step <= 0:
+                raise ValueError("cron step must be positive")
             if base == "*":
                 return value % step == 0
             return value >= int(base) and (value - int(base)) % step == 0
