@@ -30,16 +30,17 @@ def truncate_words(text: str, words: int, suffix: str = "...") -> str:
 
 
 def template(text: str, variables: Dict[str, Any], start: str = "{{", end: str = "}}") -> str:
-    result = text
-    for key, value in variables.items():
-        result = result.replace(f"{start}{key}{end}", str(value))
-    return result
+    if not start or not end:
+        raise ValueError("Template delimiters must not be empty")
+    replacements = {f"{start}{key}{end}": str(value) for key, value in variables.items()}
+    if not replacements:
+        return text
+    pattern = re.compile("|".join(re.escape(key) for key in sorted(replacements, key=len, reverse=True)))
+    return pattern.sub(lambda match: replacements[match.group(0)], text)
 
 
 def interpolate(text: str, **kwargs) -> str:
-    for key, value in kwargs.items():
-        text = text.replace(f"{{{key}}}", str(value))
-    return text
+    return template(text, kwargs, start="{", end="}")
 
 
 def snake_case(text: str) -> str:
