@@ -55,20 +55,23 @@ class AuthMiddleware:
                  exempt_paths: List[str] = None):
         self.api_keys = set(api_keys or [])
         self.token_prefix = token_prefix
-        self.exempt_paths = set(exempt_paths or ["/health", "/docs", "/openapi.json"])
+        self.exempt_paths = set(["/health", "/docs", "/openapi.json"] if exempt_paths is None else exempt_paths)
 
     def process_request(self, ctx: MiddlewareContext) -> Optional[Dict]:
         if ctx.path in self.exempt_paths:
             return None
 
-        auth = ctx.headers.get("Authorization", "")
+        headers = {name.lower(): value for name, value in ctx.headers.items()}
+        if not self.api_keys:
+            return {"status": 503, "body": {"error": "Authentication unavailable"}}
+        auth = headers.get("authorization", "")
         if auth.startswith(f"{self.token_prefix} "):
             token = auth[len(self.token_prefix) + 1:]
-            if token in self.api_keys or not self.api_keys:
+            if token and token in self.api_keys:
                 return None
 
-        api_key = ctx.headers.get("X-API-Key", "")
-        if api_key in self.api_keys or not self.api_keys:
+        api_key = headers.get("x-api-key", "")
+        if api_key and api_key in self.api_keys:
             return None
 
         return {"status": 401, "body": {"error": "Unauthorized"}}
