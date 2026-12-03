@@ -28,6 +28,9 @@ def test_main_is_rust_and_invokes_library():
     assert "#include" not in main
     assert "pub fn run()" in source
     assert "tauri::generate_context!()" in source
+    assert 'Command::new("./mito")' not in source
+    assert "Native command execution is not implemented yet" in source
+    assert "External Mito CLI execution is disabled" in source
 
 
 def test_only_minimal_core_permissions():
