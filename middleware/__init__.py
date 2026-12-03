@@ -79,11 +79,17 @@ class RateLimitMiddleware:
         self.rate = rate
         self.period = period
         self.key_func = key_func or (lambda ctx: ctx.headers.get("X-Forwarded-For", "default"))
+        import threading
         self._buckets: Dict[str, List[float]] = {}
+        self._lock = threading.Lock()
 
     def process_request(self, ctx: MiddlewareContext) -> Optional[Dict]:
         key = self.key_func(ctx)
-        now = time.time()
+        with self._lock:
+            return self._admit(key)
+
+    def _admit(self, key):
+        now = time.monotonic()
 
         if key not in self._buckets:
             self._buckets[key] = []
