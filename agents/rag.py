@@ -114,7 +114,10 @@ class RAG:
         self.llm_model = llm_model
     
     def add_documents(self, docs: List[str], metadata_list: Optional[List[Dict]] = None):
-        metadata_list = metadata_list or [{}] * len(docs)
+        if metadata_list is None:
+            metadata_list = [{} for _ in docs]
+        if len(metadata_list) != len(docs):
+            raise ValueError("metadata_list must match document count")
         
         documents = [
             Document(content, meta)
@@ -180,7 +183,7 @@ def create_rag(
     Returns:
         Configured RAG system.
     """
-    rag = RAG(llm_model=llm_model)
+    rag = RAG(vector_store=VectorStore(embedding_model=embedding_model), llm_model=llm_model)
     rag.add_documents(documents)
     return rag
 
