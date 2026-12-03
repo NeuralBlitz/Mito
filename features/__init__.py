@@ -5,6 +5,7 @@ Feature flag management with percentage rollout, user targeting, segments
 
 import json
 import hashlib
+import math
 import logging
 import time
 from typing import Dict, List, Optional, Any, Set
@@ -162,7 +163,13 @@ class FeatureFlagManager:
 
         if flag.variants and user_id:
             hash_val = int(hashlib.md5(f"{flag_name}:variant:{user_id}".encode()).hexdigest(), 16)
-            total = sum(flag.variants.values())
+            weights = list(flag.variants.values())
+            if (not weights or any(not isinstance(w, (int, float)) or isinstance(w, bool)
+                                   or not math.isfinite(w) or w < 0 for w in weights)):
+                return flag.default_value
+            total = sum(weights)
+            if total <= 0:
+                return flag.default_value
             cumulative = 0
             target = hash_val % total
             for variant_name, weight in flag.variants.items():
