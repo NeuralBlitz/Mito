@@ -102,9 +102,13 @@ class HealthRegistry:
     def get_report(self, tags: List[str] = None) -> Dict:
         results = self.run_all(tags)
         critical_checks = {n: r for n, r in results.items() if self.checks[n].critical}
+        statuses = [r.status for r in results.values()]
+        overall = (HealthStatus.UNHEALTHY if HealthStatus.UNHEALTHY in statuses
+                   else HealthStatus.DEGRADED if HealthStatus.DEGRADED in statuses
+                   else HealthStatus.HEALTHY)
 
         return {
-            "status": self.get_status(tags).value,
+            "status": overall.value,
             "timestamp": time.time(),
             "checks": {n: {
                 "status": r.status.value,
