@@ -5,6 +5,8 @@ Session storage with TTL, state management, and multi-backend support
 
 import json
 import time
+import os
+import tempfile
 import uuid
 import logging
 from typing import Dict, List, Optional, Any
@@ -89,8 +91,20 @@ class SessionManager:
                 "user_id": session.user_id,
                 "metadata": session.metadata,
             }
-        with open(self.persist_file, "w") as f:
-            json.dump(data, f)
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                    prefix=f".{self.persist_file.name}.", dir=self.persist_file.parent,
+                    delete=False) as f:
+                temporary = Path(f.name)
+                json.dump(data, f)
+                f.flush()
+                os.fsync(f.fileno())
+            os.chmod(temporary, 0o600)
+            os.replace(temporary, self.persist_file)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
 
     def create(self, user_id: str = "", ttl: int = 0, metadata: Dict = None) -> Session:
         session_id = str(uuid.uuid4())
