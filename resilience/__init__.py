@@ -41,50 +41,69 @@ class CircuitBreaker:
         self.last_exception = None
         self._lock = threading.Lock()
         self._history: deque = deque(maxlen=100)
+        self._opened_at = 0.0
+        self._generation = 0
+        self._probe_active = False
 
     def call(self, func: Callable, *args, **kwargs) -> Any:
         with self._lock:
             if self.state == CircuitState.OPEN:
-                if time.time() - self.last_failure_time > self.config.recovery_timeout:
+                if time.monotonic() - self._opened_at >= self.config.recovery_timeout:
                     self.state = CircuitState.HALF_OPEN
                     self.success_count = 0
+                    self._generation += 1
                     logger.info(f"Circuit '{self.name}' entering half-open state")
                 else:
-                    raise Exception(f"Circuit '{self.name}' is OPEN - calls blocked")
+                    raise RuntimeError(f"Circuit '{self.name}' is OPEN - calls blocked")
+            probe = self.state == CircuitState.HALF_OPEN
+            if probe:
+                if self._probe_active:
+                    raise RuntimeError(f"Circuit '{self.name}' recovery probe already active")
+                self._probe_active = True
+            generation = self._generation
 
         try:
             result = func(*args, **kwargs)
-            self._on_success()
+            self._on_success(generation)
             return result
-        except self.config.expected_exceptions as e:
-            self._on_failure(e)
+        except self.config.expected_exceptions as exc:
+            self._on_failure(exc, generation)
             raise
+        finally:
+            if probe:
+                with self._lock:
+                    if generation == self._generation:
+                        self._probe_active = False
 
-    def _on_success(self):
+    def _on_success(self, generation):
         with self._lock:
+            if generation != self._generation:
+                return
             self._history.append({"time": time.time(), "success": True})
             if self.state == CircuitState.HALF_OPEN:
                 self.success_count += 1
                 if self.success_count >= self.config.success_threshold:
                     self.state = CircuitState.CLOSED
                     self.failure_count = 0
-                    logger.info(f"Circuit '{self.name}' closed - recovered")
-            else:
+                    self._probe_active = False
+                    self._generation += 1
+            elif self.state == CircuitState.CLOSED:
                 self.failure_count = max(0, self.failure_count - 1)
 
-    def _on_failure(self, exception: Exception):
+    def _on_failure(self, exception: Exception, generation):
         with self._lock:
+            if generation != self._generation:
+                return
             self.failure_count += 1
             self.last_failure_time = time.time()
             self.last_exception = str(exception)
             self._history.append({"time": time.time(), "success": False, "error": str(exception)})
 
-            if self.state == CircuitState.HALF_OPEN:
+            if self.state == CircuitState.HALF_OPEN or self.failure_count >= self.config.failure_threshold:
                 self.state = CircuitState.OPEN
-                logger.warning(f"Circuit '{self.name}' reopened after half-open failure")
-            elif self.failure_count >= self.config.failure_threshold:
-                self.state = CircuitState.OPEN
-                logger.warning(f"Circuit '{self.name}' opened after {self.failure_count} failures")
+                self._opened_at = time.monotonic()
+                self._probe_active = False
+                self._generation += 1
 
     def get_stats(self) -> Dict:
         return {
@@ -98,6 +117,9 @@ class CircuitBreaker:
 
     def reset(self):
         with self._lock:
+            self._generation += 1
+            self._probe_active = False
+            self._opened_at = 0.0
             self.state = CircuitState.CLOSED
             self.failure_count = 0
             self.success_count = 0
