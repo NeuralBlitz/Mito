@@ -109,7 +109,11 @@ def argon2_verify(password: str, hashed: str) -> bool:
 
 
 def scrypt_hash(password: str, salt: bytes = None, n: int = 16384, r: int = 8, p: int = 1) -> str:
-    salt = salt or os.urandom(16)
+    if (n, r, p) != (16384, 8, 1):
+        raise ValueError("Legacy scrypt format requires n=16384, r=8, p=1")
+    salt = os.urandom(16) if salt is None else salt
+    if not isinstance(salt, bytes) or len(salt) != 16:
+        raise ValueError("Legacy scrypt salt must contain exactly 16 bytes")
     key = hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p)
     return base64.b64encode(salt + key).decode()
 
