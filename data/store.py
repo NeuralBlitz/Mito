@@ -337,7 +337,18 @@ class DiskCache:
             f.unlink()
 
     def has(self, key: str) -> bool:
-        return self.get(key) is not None
+        path = self._get_path(key)
+        if not path.is_file():
+            return False
+        try:
+            with open(path, encoding="utf-8") as f:
+                entry = json.load(f)
+            if entry.get("expires", 0) > 0 and time.time() > entry["expires"]:
+                path.unlink()
+                return False
+            return "value" in entry
+        except (OSError, ValueError, TypeError):
+            return False
 
     def cleanup_expired(self) -> int:
         count = 0
