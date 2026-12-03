@@ -277,29 +277,56 @@ class PluginRepository:
         cache_file = self.cache_dir / f"{metadata.name}-{metadata.version}.py"
         if cache_file.is_symlink():
             raise ValueError("Plugin cache entry must not be a symlink")
-        
+
+        # A trusted manifest must supply the expected artifact digest.
+        import hmac
+        import os
+        import tempfile
+        if not isinstance(metadata.checksum, str) or re.fullmatch(r"[0-9a-fA-F]{64}", metadata.checksum) is None:
+            raise ValueError("Plugin requires a SHA-256 checksum from a trusted manifest")
+        expected = metadata.checksum.lower()
         if cache_file.exists():
+            if not cache_file.is_file() or not self.verify_checksum(cache_file, expected):
+                raise ValueError("Cached plugin checksum mismatch")
             return cache_file
-        
+
         url = f"https://plugins.mito.ai/download/{metadata.name}/{metadata.version}"
-        
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url) as resp:
-                    if resp.status == 200:
-                        content = await resp.read()
-                        with open(cache_file, "wb") as f:
-                            f.write(content)
-                        return cache_file
-        except Exception as e:
-            logger.error(f"Failed to download plugin {metadata.name}: {e}")
-        
-        raise FileNotFoundError(f"Could not download {metadata.name}")
-    
+        # Bound downloads before allocating or committing the artifact.
+        max_bytes = 16 * 1024 * 1024
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as session:
+            async with session.get(url, allow_redirects=False) as resp:
+                if resp.status != 200:
+                    raise FileNotFoundError(f"Could not download {metadata.name}: HTTP {resp.status}")
+                digest = hashlib.sha256()
+                total = 0
+                temp_path = None
+                try:
+                    with tempfile.NamedTemporaryFile(dir=self.cache_dir, prefix=".plugin-", delete=False) as output:
+                        temp_path = Path(output.name)
+                        async for chunk in resp.content.iter_chunked(65536):
+                            total += len(chunk)
+                            if total > max_bytes:
+                                raise ValueError("Plugin exceeds download size limit")
+                            digest.update(chunk)
+                            output.write(chunk)
+                        output.flush()
+                        os.fsync(output.fileno())
+                    if not hmac.compare_digest(digest.hexdigest(), expected):
+                        raise ValueError("Downloaded plugin checksum mismatch")
+                    os.replace(temp_path, cache_file)
+                    temp_path = None
+                finally:
+                    if temp_path is not None:
+                        temp_path.unlink(missing_ok=True)
+                return cache_file
+
     def verify_checksum(self, path: Path, expected: str) -> bool:
+        import hmac
+        digest = hashlib.sha256()
         with open(path, "rb") as f:
-            actual = hashlib.sha256(f.read()).hexdigest()
-        return actual == expected
+            for chunk in iter(lambda: f.read(65536), b""):
+                digest.update(chunk)
+        return hmac.compare_digest(digest.hexdigest(), expected.lower())
 
 
 class PluginManager:
