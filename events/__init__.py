@@ -199,6 +199,8 @@ class EventBus:
 
     def get_history(self, event_type: str = None, limit: int = 100,
                     since: float = None) -> List[Event]:
+        if limit <= 0:
+            return []
         history = self.history
         if event_type:
             history = [e for e in history if e.type == event_type]
