@@ -96,6 +96,10 @@ class ToolRegistry:
         self._by_tag: Dict[str, Set[str]] = defaultdict(set)
 
     def register(self, tool: Tool):
+        for tag in list(self._by_tag):
+            self._by_tag[tag].discard(tool.name)
+            if not self._by_tag[tag]:
+                del self._by_tag[tag]
         self.tools[tool.name] = tool
         for tag in tool.tags:
             self._by_tag[tag].add(tool.name)
@@ -105,7 +109,7 @@ class ToolRegistry:
 
     def find_by_tag(self, tag: str) -> List[Tool]:
         names = self._by_tag.get(tag, set())
-        return [self.tools[n] for n in names if n in self.tools]
+        return [self.tools[n] for n in sorted(names) if n in self.tools]
 
     def search(self, query: str) -> List[Tool]:
         query = query.lower()
