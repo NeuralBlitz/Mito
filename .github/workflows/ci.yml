@@ -43,8 +43,8 @@ jobs:
         with:
           node-version: "24.16.0"
           cache: "npm"
-      - name: Validate root npm lockfile and install
-        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Validate root Node engines and npm lockfile
+        run: npm ci --engine-strict --ignore-scripts --no-audit --no-fund
       - name: Validate desktop npm lockfile and install
         working-directory: desktop
         run: npm ci --ignore-scripts --no-audit --no-fund
