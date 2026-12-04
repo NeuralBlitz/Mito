@@ -76,6 +76,11 @@ class AuthMiddleware:
 
 class RateLimitMiddleware:
     def __init__(self, rate: int = 100, period: int = 60, key_func: Callable = None):
+        import math
+        if type(rate) is not int or rate < 1:
+            raise ValueError("rate must be a positive integer")
+        if not math.isfinite(period) or period <= 0:
+            raise ValueError("period must be finite and positive")
         self.rate = rate
         self.period = period
         self.key_func = key_func or (lambda ctx: ctx.headers.get("X-Forwarded-For", "default"))
