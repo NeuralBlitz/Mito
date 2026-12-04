@@ -204,62 +204,98 @@ def decode_url64(data: str) -> bytes:
 
 # ========== JWT ==========
 
+def _jwt_segment(value):
+    return base64.urlsafe_b64encode(value).rstrip(b"=").decode("ascii")
+
+
+def _jwt_unsegment(value):
+    import re
+    if not isinstance(value, str) or re.fullmatch(r"[A-Za-z0-9_-]+", value) is None:
+        raise ValueError("Invalid JWT segment")
+    raw = base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_", validate=True)
+    if _jwt_segment(raw) != value:
+        raise ValueError("Noncanonical JWT segment")
+    return raw
+
+
+def _jwt_json(value):
+    def reject_constant(value):
+        raise ValueError("Nonfinite JWT JSON value")
+    def unique_object(pairs):
+        result = {}
+        for key, item in pairs:
+            if key in result:
+                raise ValueError("Duplicate JWT JSON key")
+            result[key] = item
+        return result
+    parsed = json.loads(_jwt_unsegment(value), parse_constant=reject_constant, object_pairs_hook=unique_object)
+    if not isinstance(parsed, dict):
+        raise ValueError("JWT header and claims must be objects")
+    return parsed
+
+
 def jwt_encode(payload: Dict, secret: str, algorithm: str = "HS256", expires_in: int = 0,
                issuer: str = "", audience: str = "") -> str:
-    header = {"alg": algorithm, "typ": "JWT"}
+    if algorithm != "HS256" or not secret:
+        raise ValueError("HS256 and a nonempty key are required")
+    if type(expires_in) is not int or expires_in < 0:
+        raise ValueError("expires_in must be a nonnegative integer")
+    payload = dict(payload)
     now = int(time.time())
-
+    payload.setdefault("iat", now)
     if expires_in:
-        payload = {**payload, "exp": now + expires_in}
+        payload["exp"] = now + expires_in
     if issuer:
-        payload = {**payload, "iss": issuer}
+        payload["iss"] = issuer
     if audience:
-        payload = {**payload, "aud": audience}
-    if "iat" not in payload:
-        payload = {**payload, "iat": now}
-
-    header_b64 = encode_url64(json.dumps(header, separators=(",", ":")))
-    payload_b64 = encode_url64(json.dumps(payload, separators=(",", ":")))
-    signing_input = f"{header_b64}.{payload_b64}"
-    signature = hmac_sign(signing_input, secret, "sha256")
-    sig_b64 = encode_url64(signature)
-    return f"{header_b64}.{payload_b64}.{sig_b64}"
+        payload["aud"] = audience
+    header = {"alg": "HS256", "typ": "JWT"}
+    segments = [_jwt_segment(json.dumps(obj, separators=(",", ":"), allow_nan=False).encode()) for obj in (header, payload)]
+    signing_input = ".".join(segments)
+    signature = hmac_mod.new(secret.encode(), signing_input.encode("ascii"), hashlib.sha256).digest()
+    return signing_input + "." + _jwt_segment(signature)
 
 
 def jwt_decode(token: str, secret: str = None, verify_exp: bool = True,
                issuer: str = None, audience: str = None) -> Dict:
+    import math
+    if not secret:
+        raise ValueError("JWT verification requires a nonempty key; use jwt_get_claims for unverified inspection")
     parts = token.split(".")
     if len(parts) != 3:
         raise ValueError("Invalid JWT format")
-
-    header_b64, payload_b64, sig_b64 = parts
-
-    if secret:
-        signing_input = f"{header_b64}.{payload_b64}"
-        expected_sig = hmac_sign(signing_input, secret, "sha256")
-        actual_sig = decode_url64(sig_b64).decode()
-        if not hmac_mod.compare_digest(expected_sig, actual_sig):
-            raise ValueError("Invalid JWT signature")
-
-    payload = json.loads(decode_base64(payload_b64))
-
-    if verify_exp and "exp" in payload and payload["exp"] < time.time():
+    header = _jwt_json(parts[0])
+    if header.get("alg") != "HS256" or "crit" in header:
+        raise ValueError("Unsupported JWT header")
+    expected = hmac_mod.new(secret.encode(), ".".join(parts[:2]).encode("ascii"), hashlib.sha256).digest()
+    if not hmac_mod.compare_digest(expected, _jwt_unsegment(parts[2])):
+        raise ValueError("Invalid JWT signature")
+    payload = _jwt_json(parts[1])
+    now = time.time()
+    for claim in ("exp", "nbf", "iat"):
+        if claim in payload:
+            value = payload[claim]
+            if type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError("Invalid JWT numeric date")
+    if verify_exp and "exp" in payload and now >= payload["exp"]:
         raise ValueError("JWT expired")
-
-    if issuer and payload.get("iss") != issuer:
+    if "nbf" in payload and now < payload["nbf"]:
+        raise ValueError("JWT not yet valid")
+    if issuer is not None and payload.get("iss") != issuer:
         raise ValueError("Invalid JWT issuer")
-
-    if audience and payload.get("aud") != audience:
-        raise ValueError("Invalid JWT audience")
-
+    if audience is not None:
+        aud = payload.get("aud")
+        if not (aud == audience or isinstance(aud, list) and audience in aud):
+            raise ValueError("Invalid JWT audience")
     return payload
 
 
 def jwt_get_claims(token: str) -> Dict:
+    """Inspect unverified claims. Never use the result for authorization."""
     parts = token.split(".")
     if len(parts) != 3:
         raise ValueError("Invalid JWT format")
-    return json.loads(decode_base64(parts[1]))
+    return _jwt_json(parts[1])
 
 
 # ========== Encryption (AES via Fernet) ==========
