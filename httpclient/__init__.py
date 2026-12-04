@@ -28,7 +28,7 @@ class Response:
 
     def raise_for_status(self):
         if not self.ok:
-            raise Exception(f"HTTP {self.status_code}: {self.text[:200]}")
+            raise RuntimeError(f"HTTP {self.status_code}")
 
 
 class HTTPClient:
