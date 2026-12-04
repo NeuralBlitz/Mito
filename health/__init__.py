@@ -52,6 +52,10 @@ class HealthCheck:
                 status = HealthStatus(result.get("status", "healthy"))
                 message = result.get("message", "OK")
                 details = result.get("details", {})
+            elif result is False:
+                status = HealthStatus.UNHEALTHY
+                message = "Probe returned false"
+                details = {}
             else:
                 status = HealthStatus.HEALTHY
                 message = str(result) if result else "OK"
