@@ -148,14 +148,20 @@ def hmac_base64(data: str | bytes, secret: str | bytes, algo: str = "sha256") ->
 # ========== Token Generation ==========
 
 def generate_token(nbytes: int = 32) -> str:
+    if type(nbytes) is not int or nbytes <= 0:
+        raise ValueError("nbytes must be a positive integer")
     return secrets.token_urlsafe(nbytes)
 
 
 def generate_hex_token(nbytes: int = 32) -> str:
+    if type(nbytes) is not int or nbytes <= 0:
+        raise ValueError("nbytes must be a positive integer")
     return secrets.token_hex(nbytes)
 
 
 def generate_numeric_code(length: int = 6) -> str:
+    if type(length) is not int or length <= 0:
+        raise ValueError("length must be a positive integer")
     return "".join(str(secrets.randbelow(10)) for _ in range(length))
 
 
@@ -164,6 +170,8 @@ def generate_api_key(prefix: str = "mk", nbytes: int = 32) -> str:
 
 
 def generate_otp(length: int = 6, alphanumeric: bool = False) -> str:
+    if type(length) is not int or length <= 0:
+        raise ValueError("length must be a positive integer")
     if alphanumeric:
         chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         return "".join(secrets.choice(chars) for _ in range(length))
@@ -176,6 +184,8 @@ def generate_uuid() -> str:
 
 
 def generate_nanoid(length: int = 21) -> str:
+    if type(length) is not int or length <= 0:
+        raise ValueError("length must be a positive integer")
     alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"
     return "".join(secrets.choice(alphabet) for _ in range(length))
 
