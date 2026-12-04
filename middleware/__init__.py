@@ -78,7 +78,7 @@ class RateLimitMiddleware:
     def __init__(self, rate: int = 100, period: int = 60, key_func: Callable = None):
         self.rate = rate
         self.period = period
-        self.key_func = key_func or (lambda ctx: ctx.headers.get("X-Forwarded-For", "default"))
+        self.key_func = key_func or (lambda ctx: ctx.metadata.get("client_ip", "default"))
         self._buckets: Dict[str, List[float]] = {}
 
     def process_request(self, ctx: MiddlewareContext) -> Optional[Dict]:
