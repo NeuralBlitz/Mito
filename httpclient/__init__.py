@@ -123,19 +123,25 @@ class HTTPClient:
             return self._request("POST", path, files=files, data=extra_data)
 
     def download(self, path: str, dest_path: str) -> str:
-        import requests
-        url = f"{self.base_url}{path}" if self.base_url else path
-        with self._get_session().get(url, stream=True, timeout=self.timeout) as resp:
-            resp.raise_for_status()
-            with open(dest_path, "wb") as f:
-                for chunk in resp.iter_content(chunk_size=8192):
-                    f.write(chunk)
+        import os
+        import tempfile
+        from pathlib import Path
         url = f"{self.base_url}/{path.lstrip('/')}" if self.base_url else path
-        resp = requests.get(url, stream=True, timeout=self.timeout)
-        resp.raise_for_status()
-        with open(dest_path, "wb") as f:
-            for chunk in resp.iter_content(chunk_size=8192):
-                f.write(chunk)
+        target = Path(dest_path)
+        temporary = None
+        try:
+            with self._get_session().get(url, stream=True, timeout=self.timeout) as resp:
+                resp.raise_for_status()
+                with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as output:
+                    temporary = Path(output.name)
+                    for chunk in resp.iter_content(chunk_size=8192):
+                        output.write(chunk)
+                    output.flush()
+                    os.fsync(output.fileno())
+            os.replace(temporary, target)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
         return dest_path
 
     def close(self):
