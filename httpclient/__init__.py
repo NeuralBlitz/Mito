@@ -193,7 +193,11 @@ class APIClient:
             p.update(params)
         resp = self.client.get(f"/{resource}", params=p)
         resp.raise_for_status()
-        return resp.body if isinstance(resp.body, list) else resp.body.get("data", [])
+        if isinstance(resp.body, list):
+            return resp.body
+        if isinstance(resp.body, dict) and isinstance(resp.body.get("data"), list):
+            return resp.body["data"]
+        raise ValueError("API collection response must be a list or contain a data list")
 
     def get(self, resource: str, id: str) -> Dict:
         resp = self.client.get(f"/{resource}/{id}")
