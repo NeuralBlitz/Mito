@@ -69,12 +69,12 @@ class HTTPClient:
         retries = self.max_retries if method.upper() in {"GET", "HEAD", "OPTIONS"} and not files and data is None else 0
         for attempt in range(retries + 1):
             try:
-                start = time.time()
+                start = time.monotonic()
                 resp = session.request(
                     method, url, params=params, data=data, json=json_data,
                     headers=headers, files=files, timeout=self.timeout, stream=stream,
                 )
-                elapsed = time.time() - start
+                elapsed = time.monotonic() - start
 
                 try:
                     body = resp.json()
@@ -87,7 +87,7 @@ class HTTPClient:
                     body=body,
                     text=resp.text,
                     elapsed=elapsed,
-                    url=url,
+                    url=resp.url,
                     ok=resp.ok,
                 )
             except requests.exceptions.RequestException as e:
