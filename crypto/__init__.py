@@ -75,7 +75,7 @@ def hash_with_salt(data: str, salt: str = None, algo: str = "sha256") -> Tuple[s
 def verify_with_salt(data: str, hashed: str, salt: str, algo: str = "sha256") -> bool:
     h = hashlib.new(algo)
     h.update((data + salt).encode())
-    return h.hexdigest() == hashed
+    return isinstance(hashed, str) and hashed.isascii() and hmac_mod.compare_digest(h.hexdigest(), hashed)
 
 
 # ========== Password Hashing ==========
