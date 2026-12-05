@@ -80,6 +80,7 @@ class WorkflowStep:
         self.attempts = 0
 
     def execute(self, context: Dict[str, Any]) -> Any:
+        self.attempts = 0
         if self.config.condition and not self.config.condition(context):
             self.status = StepStatus.SKIPPED
             return None
@@ -194,7 +195,7 @@ class Workflow:
                     ctx[step_name] = result
                     step_results[step_name] = StepResult(
                         step_name=step_name,
-                        status=StepStatus.SUCCESS,
+                        status=step.status,
                         result=result,
                         start_time=step_start,
                         end_time=time.time(),
@@ -241,7 +242,7 @@ class Workflow:
                             ctx[step_name] = result
                             step_results[step_name] = StepResult(
                                 step_name=step_name,
-                                status=StepStatus.SUCCESS,
+                                status=self.steps[step_name].status,
                                 result=result,
                                 start_time=step_start,
                                 end_time=time.time(),
