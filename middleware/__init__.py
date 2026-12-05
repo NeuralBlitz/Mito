@@ -150,11 +150,36 @@ class CompressionMiddleware:
         self.min_size = min_size
 
     def process_response(self, ctx: MiddlewareContext, response: Dict) -> Dict:
+        import gzip
         body = response.get("body", "")
-        if isinstance(body, str) and len(body) > self.min_size:
-            headers = response.get("headers", {})
-            headers["Content-Encoding"] = "gzip"
-            response["headers"] = headers
+        headers = response.setdefault("headers", {})
+        if any(k.lower() == "content-encoding" for k in headers):
+            return response
+        if not isinstance(body, str) or len(body.encode("utf-8")) <= self.min_size:
+            return response
+        if ctx.method.upper() == "HEAD" or response.get("status", 200) in (204, 304):
+            return response
+        vary_key = next((k for k in headers if k.lower() == "vary"), "Vary")
+        vary = [v.strip() for v in headers.get(vary_key, "").split(",") if v.strip()]
+        if "*" not in vary and "accept-encoding" not in [v.lower() for v in vary]:
+            headers[vary_key] = ", ".join(vary + ["Accept-Encoding"])
+        accepted = next((v for k, v in ctx.headers.items() if k.lower() == "accept-encoding"), "")
+        for item in accepted.lower().split(","):
+            parts = [p.strip() for p in item.split(";")]
+            if parts[0] != "gzip":
+                continue
+            try:
+                quality = next((float(p[2:]) for p in parts[1:] if p.startswith("q=")), 1.0)
+            except ValueError:
+                continue
+            if 0 < quality <= 1:
+                response["body"] = gzip.compress(body.encode("utf-8"), mtime=0)
+                headers["Content-Encoding"] = "gzip"
+                for key in list(headers):
+                    if key.lower() == "content-length":
+                        del headers[key]
+                headers["Content-Length"] = str(len(response["body"]))
+            break
         return response
 
 
