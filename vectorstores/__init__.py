@@ -60,13 +60,15 @@ class VectorStore:
 
     def search(self, query_embedding: List[float], top_k: int = 5,
                filter_func=None) -> List[Tuple[VectorDocument, float]]:
+        if top_k <= 0:
+            return []
         results = []
         for doc in self.documents.values():
             if filter_func and not filter_func(doc):
                 continue
             score = doc.cosine_similarity(query_embedding)
             results.append((doc, score))
-        results.sort(key=lambda x: x[1], reverse=True)
+        results.sort(key=lambda x: (-x[1], x[0].id))
         return results[:top_k]
 
     def search_by_text(self, query_embedding: List[float], top_k: int = 5,
@@ -109,7 +111,7 @@ class VectorStore:
         return doc.id
 
     def list_all(self, limit: int = 100) -> List[VectorDocument]:
-        return list(self.documents.values())[:limit]
+        return list(self.documents.values())[:max(0, limit)]
 
     def get_stats(self) -> Dict:
         if not self.documents:
