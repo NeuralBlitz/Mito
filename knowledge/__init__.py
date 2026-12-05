@@ -38,6 +38,11 @@ class KnowledgeGraph:
         self._index_name: Dict[str, Set[str]] = {}
 
     def add_entity(self, entity: Entity) -> str:
+        for index in (self._index_name, self._index_type):
+            for key in list(index):
+                index[key].discard(entity.id)
+                if not index[key]:
+                    del index[key]
         self.entities[entity.id] = entity
         self._index_type.setdefault(entity.type, set()).add(entity.id)
         self._index_name.setdefault(entity.name.lower(), set()).add(entity.id)
@@ -56,11 +61,11 @@ class KnowledgeGraph:
 
     def find_by_name(self, name: str) -> List[Entity]:
         ids = self._index_name.get(name.lower(), set())
-        return [self.entities[id] for id in ids if id in self.entities]
+        return [self.entities[id] for id in sorted(ids) if id in self.entities]
 
     def find_by_type(self, entity_type: str) -> List[Entity]:
         ids = self._index_type.get(entity_type, set())
-        return [self.entities[id] for id in ids if id in self.entities]
+        return [self.entities[id] for id in sorted(ids) if id in self.entities]
 
     def get_relations(self, entity_id: str, direction: str = "both",
                       relation_type: str = None) -> List[Relation]:
