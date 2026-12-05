@@ -66,6 +66,8 @@ class AgentMemory:
                 self.short_term = self.short_term[-self.max_short:]
 
     def recall(self, query: str, limit: int = 5) -> List[Dict]:
+        if limit <= 0:
+            return []
         results = []
         for entry in self.short_term + self.long_term:
             if query.lower() in str(entry).lower():
@@ -75,7 +77,9 @@ class AgentMemory:
         return results
 
     def get_recent(self, n: int = 10) -> List[Dict]:
-        return (self.short_term + self.long_term)[-n:]
+        if n <= 0:
+            return []
+        return sorted(self.short_term + self.long_term, key=lambda entry: entry["timestamp"])[-n:]
 
     def clear_short_term(self):
         self.short_term.clear()
