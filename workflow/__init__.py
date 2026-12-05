@@ -200,8 +200,7 @@ class Workflow:
                         end_time=time.time(),
                         attempts=step.attempts,
                     )
-                    if on_step:
-                        on_step(step_name, step_results[step_name])
+                    self._notify_step(on_step, step_name, step_results[step_name])
                 except Exception as e:
                     step_results[step_name] = StepResult(
                         step_name=step_name,
@@ -211,8 +210,7 @@ class Workflow:
                         end_time=time.time(),
                         attempts=step.attempts,
                     )
-                    if on_step:
-                        on_step(step_name, step_results[step_name])
+                    self._notify_step(on_step, step_name, step_results[step_name])
 
                     if step.config.on_failure:
                         self._run_failure_handler(step.config.on_failure, ctx, step_results)
@@ -247,8 +245,7 @@ class Workflow:
                                 end_time=time.time(),
                                 attempts=self.steps[step_name].attempts,
                             )
-                            if on_step:
-                                on_step(step_name, step_results[step_name])
+                            self._notify_step(on_step, step_name, step_results[step_name])
                         except Exception as e:
                             step_results[step_name] = StepResult(
                                 step_name=step_name,
@@ -258,8 +255,7 @@ class Workflow:
                                 end_time=time.time(),
                                 attempts=self.steps[step_name].attempts,
                             )
-                            if on_step:
-                                on_step(step_name, step_results[step_name])
+                            self._notify_step(on_step, step_name, step_results[step_name])
                             return WorkflowResult(
                                 workflow_id=self.id,
                                 status=WorkflowStatus.FAILED,
@@ -276,6 +272,14 @@ class Workflow:
             start_time=start_time,
             end_time=time.time(),
         )
+
+    @staticmethod
+    def _notify_step(callback, name, result):
+        if callback is not None:
+            try:
+                callback(name, result)
+            except Exception:
+                logger.exception("Workflow step observer failed for %s", name)
 
     def _run_failure_handler(self, handler_name: str, context: Dict, step_results: Dict):
         if handler_name in self.steps:
