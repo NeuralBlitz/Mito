@@ -126,12 +126,14 @@ def parse_cookies(raw: str) -> Dict[str, str]:
 
 
 def parse_size(size_str: str) -> int:
-    size_str = size_str.strip().upper()
-    units = {"TB": 1024**4, "GB": 1024**3, "MB": 1024**2, "KB": 1024, "B": 1}
-    for unit, multiplier in units.items():
-        if size_str.endswith(unit):
-            return int(float(size_str[:-len(unit)].strip()) * multiplier)
-    return int(size_str)
+    from decimal import Decimal, InvalidOperation, localcontext
+    match = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(B|KB|MB|GB|TB|PB)?\s*", size_str.upper())
+    if match is None:
+        raise ValueError("Invalid nonnegative byte size")
+    units = {"B": 1, "KB": 1024, "MB": 1024**2, "GB": 1024**3, "TB": 1024**4, "PB": 1024**5}
+    with localcontext() as ctx:
+        ctx.prec = max(28, len(match[1]) + 20)
+        return int(Decimal(match[1]) * units[match[2] or "B"])
 
 
 def format_size(size_bytes: int) -> str:
