@@ -226,6 +226,9 @@ class Timeout:
     """Timeout wrapper for functions."""
 
     def __init__(self, seconds: float):
+        import math
+        if not math.isfinite(seconds) or seconds < 0:
+            raise ValueError("seconds must be finite and nonnegative")
         self.seconds = seconds
 
     def call(self, func: Callable, *args, **kwargs) -> Any:
