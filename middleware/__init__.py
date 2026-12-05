@@ -110,8 +110,9 @@ class RequestIDMiddleware:
         self.header_name = header_name
 
     def process_request(self, ctx: MiddlewareContext) -> Optional[Dict]:
-        if self.header_name.lower() not in {k.lower() for k in ctx.headers}:
-            ctx.request_id = str(uuid.uuid4())
+        import re
+        value = next((v for k, v in ctx.headers.items() if k.lower() == self.header_name.lower()), "")
+        ctx.request_id = value if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9._-]{1,128}", value) else str(uuid.uuid4())
         return None
 
     def process_response(self, ctx: MiddlewareContext, response: Dict) -> Dict:
