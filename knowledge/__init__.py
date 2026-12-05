@@ -75,20 +75,23 @@ class KnowledgeGraph:
         return results
 
     def get_neighbors(self, entity_id: str, depth: int = 1) -> Set[str]:
-        visited = set()
+        if type(depth) is not int or depth < 0:
+            raise ValueError("depth must be a nonnegative integer")
+        if entity_id not in self.entities:
+            return set()
+        visited = {entity_id}
         current = {entity_id}
         for _ in range(depth):
             next_level = set()
-            for eid in current:
-                if eid in visited:
-                    continue
-                visited.add(eid)
-                for rel in self.relations:
-                    if rel.source == eid and rel.target not in visited:
-                        next_level.add(rel.target)
-                    if rel.target == eid and rel.source not in visited:
-                        next_level.add(rel.source)
-            current = next_level
+            for rel in self.relations:
+                if rel.source in current:
+                    next_level.add(rel.target)
+                if rel.target in current:
+                    next_level.add(rel.source)
+            current = next_level - visited
+            visited.update(current)
+            if not current:
+                break
         return visited - {entity_id}
 
     def find_path(self, source: str, target: str, max_depth: int = 5) -> List[List[str]]:
