@@ -95,7 +95,14 @@ def load_csv(filepath: str) -> List[Dict]:
 
 
 def to_tsv(rows: List[Dict]) -> str:
-    return to_csv(rows).replace(",", "\t")
+    if not rows:
+        return ""
+    output = io.StringIO()
+    columns = list(dict.fromkeys(key for row in rows for key in row))
+    writer = csv.DictWriter(output, fieldnames=columns, delimiter="\t")
+    writer.writeheader()
+    writer.writerows(rows)
+    return output.getvalue()
 
 
 def to_ndjson(records: List[Dict]) -> str:
