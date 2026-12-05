@@ -102,7 +102,7 @@ def start_of_month(dt: datetime = None) -> datetime:
 
 
 def days_between(start: datetime, end: datetime) -> int:
-    return abs((end - start).days)
+    return abs(end - start).days
 
 
 def hours_between(start: datetime, end: datetime) -> float:
