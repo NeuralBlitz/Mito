@@ -49,6 +49,15 @@ class StepConfig:
     on_failure: Optional[str] = None  # step name to run on failure
     tags: List[str] = field(default_factory=list)
 
+    def __post_init__(self):
+        import math
+        if type(self.retries) is not int or self.retries < 0:
+            raise ValueError("retries must be a nonnegative integer")
+        for name in ("retry_delay", "timeout"):
+            value = getattr(self, name)
+            if not math.isfinite(value) or value < 0:
+                raise ValueError(f"{name} must be finite and nonnegative")
+
 
 @dataclass
 class StepResult:
@@ -166,6 +175,8 @@ class Workflow:
 
     def execute(self, context: Dict[str, Any] = None, max_workers: int = 4,
                 on_step: Callable = None) -> WorkflowResult:
+        if type(max_workers) is not int or max_workers < 1:
+            raise ValueError("max_workers must be a positive integer")
         ctx = {**self.context, **(context or {})}
         step_results: Dict[str, StepResult] = {}
         start_time = time.time()
