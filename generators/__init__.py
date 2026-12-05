@@ -28,12 +28,16 @@ def lorem_words(count: int = 50) -> str:
 
 
 def password(length: int = 16, uppercase: int = 2, digits: int = 2, symbols: int = 2) -> str:
+    if any(type(n) is not int or n < 0 for n in (length, uppercase, digits, symbols)):
+        raise ValueError("Password lengths and quotas must be nonnegative integers")
+    if length < 1 or uppercase + digits + symbols > length:
+        raise ValueError("Password length cannot satisfy requested quotas")
     chars = list(string.ascii_lowercase)
     pwd = [secrets.choice(string.ascii_uppercase) for _ in range(uppercase)]
     pwd += [secrets.choice(string.digits) for _ in range(digits)]
     pwd += [secrets.choice("!@#$%^&*") for _ in range(symbols)]
     pwd += [secrets.choice(chars) for _ in range(length - len(pwd))]
-    random.shuffle(pwd)
+    secrets.SystemRandom().shuffle(pwd)
     return "".join(pwd)
 
 
