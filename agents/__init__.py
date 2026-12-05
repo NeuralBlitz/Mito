@@ -48,6 +48,8 @@ class AgentMemory:
     """Short-term and long-term memory for agents."""
 
     def __init__(self, max_short_term: int = 50, max_long_term: int = 1000):
+        if any(type(n) is not int or n < 0 for n in (max_short_term, max_long_term)):
+            raise ValueError("Memory capacities must be nonnegative integers")
         self.short_term: List[Dict] = []
         self.long_term: List[Dict] = []
         self.max_short = max_short_term
@@ -55,6 +57,9 @@ class AgentMemory:
         self.index: Dict[str, List[int]] = defaultdict(list)
 
     def add(self, entry: Dict, long_term: bool = False):
+        if (self.max_long if long_term else self.max_short) == 0:
+            return
+        entry = dict(entry)
         entry["timestamp"] = time.time()
         if long_term:
             self.long_term.append(entry)
