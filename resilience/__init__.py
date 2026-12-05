@@ -139,6 +139,7 @@ class RetryPolicy:
     def execute(self, func: Callable, *args, **kwargs) -> Any:
         import random
         last_exception = None
+        backoff = min(self.base_delay, self.max_delay)
 
         for attempt in range(1, self.max_attempts + 1):
             try:
@@ -148,9 +149,9 @@ class RetryPolicy:
                 if attempt == self.max_attempts:
                     raise
 
-                delay = min(self.base_delay, self.max_delay)
+                delay = backoff
                 if self.exponential:
-                    delay = min(self.base_delay * (2 ** (attempt - 1)), self.max_delay)
+                    backoff = min(backoff * 2, self.max_delay)
                 if self.jitter:
                     delay *= (0.5 + random.random() * 0.5)
 
