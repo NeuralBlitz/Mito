@@ -96,13 +96,19 @@ class VectorStore:
     def load(self, filepath: str):
         with open(filepath) as f:
             data = json.load(f)
+        loaded = {}
         for item in data:
             doc = VectorDocument(
                 id=item["id"], content=item["content"],
                 embedding=item["embedding"], metadata=item.get("metadata", {}),
                 created_at=item.get("created_at", time.time()),
             )
-            self.documents[doc.id] = doc
+            if len(doc.embedding) != self.dimension or not all(math.isfinite(v) for v in doc.embedding):
+                raise ValueError("Invalid persisted embedding")
+            if doc.id in loaded:
+                raise ValueError("Duplicate persisted vector ID")
+            loaded[doc.id] = doc
+        self.documents.update(loaded)
 
     def upsert(self, doc: VectorDocument) -> str:
         self.documents[doc.id] = doc
