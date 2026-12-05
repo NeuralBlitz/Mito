@@ -106,7 +106,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install lightweight core-test dependencies
-        run: python -m pip install --disable-pip-version-check pytest pyyaml requests prometheus-client
+        run: python -m pip install --disable-pip-version-check pytest pyyaml requests prometheus-client aiohttp
       - name: Exercise focused regression suite
         run: PYTHONPATH=. python -m pytest tests/regressions -q
 
