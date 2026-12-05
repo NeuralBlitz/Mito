@@ -122,6 +122,8 @@ def days_in_month(year: int, month: int) -> int:
 
 
 def date_range(start: datetime, end: datetime, step_days: int = 1) -> List[datetime]:
+    if type(step_days) is not int or step_days < 1:
+        raise ValueError("step_days must be a positive integer")
     result = []
     current = start
     while current <= end:
