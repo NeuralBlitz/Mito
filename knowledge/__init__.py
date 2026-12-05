@@ -64,13 +64,14 @@ class KnowledgeGraph:
 
     def get_relations(self, entity_id: str, direction: str = "both",
                       relation_type: str = None) -> List[Relation]:
+        if direction not in ("in", "out", "both"):
+            raise ValueError("Invalid relation direction")
         results = []
         for rel in self.relations:
             if relation_type and rel.type != relation_type:
                 continue
-            if direction in ("out", "both") and rel.source == entity_id:
-                results.append(rel)
-            if direction in ("in", "both") and rel.target == entity_id:
+            if ((direction in ("out", "both") and rel.source == entity_id) or
+                    (direction in ("in", "both") and rel.target == entity_id)):
                 results.append(rel)
         return results
 
