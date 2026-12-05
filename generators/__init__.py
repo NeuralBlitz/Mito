@@ -19,7 +19,9 @@ def lorem_paragraphs(count: int = 3) -> str:
         "Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.",
         "At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias.",
     ]
-    return "\n\n".join(paragraphs[:count])
+    if type(count) is not int or count < 0:
+        raise ValueError("count must be a nonnegative integer")
+    return "\n\n".join(paragraphs[i % len(paragraphs)] for i in range(count))
 
 
 def lorem_words(count: int = 50) -> str:
