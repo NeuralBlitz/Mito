@@ -84,25 +84,17 @@ def flatten_to_dot(data: Dict[str, Any], prefix: str = "") -> Dict[str, str]:
 
 
 def parse_query_string(query: str) -> Dict[str, str]:
-    result = {}
-    if "?" in query:
-        query = query.split("?", 1)[1]
-    for part in query.split("&"):
-        if "=" in part:
-            key, value = part.split("=", 1)
-            from urllib.parse import unquote
-            result[unquote(key)] = unquote(value)
-        elif part:
-            result[part] = ""
-    return result
+    from urllib.parse import parse_qsl, urlsplit
+    if query.startswith(("http://", "https://")):
+        query = urlsplit(query).query
+    elif query.startswith("?"):
+        query = query[1:]
+    return dict(parse_qsl(query, keep_blank_values=True))
 
 
 def build_query_string(params: Dict[str, str]) -> str:
-    from urllib.parse import quote
-    parts = []
-    for key, value in params.items():
-        parts.append(f"{quote(str(key))}={quote(str(value))}")
-    return "&".join(parts)
+    from urllib.parse import urlencode
+    return urlencode(params)
 
 
 def parse_headers(raw: str) -> Dict[str, str]:
