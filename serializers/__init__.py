@@ -19,9 +19,21 @@ def from_json(text: str) -> Any:
 
 
 def save_json(data: Any, filepath: str, indent: int = 2):
-    Path(filepath).parent.mkdir(parents=True, exist_ok=True)
-    with open(filepath, "w") as f:
-        json.dump(data, f, indent=indent, default=str)
+    import os
+    import tempfile
+    target = Path(filepath)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent, delete=False) as output:
+            temp_path = Path(output.name)
+            json.dump(data, output, indent=indent, default=str)
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(temp_path, target)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
 
 
 def load_json(filepath: str) -> Any:
