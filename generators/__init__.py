@@ -126,8 +126,13 @@ def mock_list(generator, count: int = 5) -> List[Dict]:
 def random_date(start: datetime = None, end: datetime = None) -> datetime:
     start = start or datetime(2020, 1, 1)
     end = end or datetime.now()
+    if (start.utcoffset() is None) != (end.utcoffset() is None):
+        raise ValueError("Cannot mix naive and aware datetimes")
     delta = end - start
-    return start + timedelta(seconds=random.randint(0, int(delta.total_seconds())))
+    if delta < timedelta(0):
+        raise ValueError("end must not precede start")
+    micros = (delta.days * 86400 + delta.seconds) * 1000000 + delta.microseconds
+    return start + timedelta(microseconds=random.randint(0, micros))
 
 
 def random_ip() -> str:
