@@ -190,9 +190,11 @@ class KnowledgeGraph:
     def delete_entity(self, entity_id: str) -> bool:
         if entity_id not in self.entities:
             return False
-        entity = self.entities[entity_id]
-        self._index_type.get(entity.type, set()).discard(entity_id)
-        self._index_name.get(entity.name.lower(), set()).discard(entity_id)
+        for index in (self._index_type, self._index_name):
+            for key in list(index):
+                index[key].discard(entity_id)
+                if not index[key]:
+                    del index[key]
         del self.entities[entity_id]
         self.relations = [r for r in self.relations if r.source != entity_id and r.target != entity_id]
         return True
