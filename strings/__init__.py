@@ -100,10 +100,10 @@ def is_url(text: str) -> bool:
 
 
 def is_numeric(text: str) -> bool:
+    import math
     try:
-        float(text)
-        return True
-    except ValueError:
+        return not isinstance(text, bool) and math.isfinite(float(text))
+    except (ValueError, TypeError, OverflowError):
         return False
 
 
