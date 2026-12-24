@@ -1,10 +1,10 @@
-from unittest.mock import Mock
+from unittest.mock import MagicMock
 import pytest
 from httpclient import HTTPClient
 
 def test_download_single_request_and_failure_cleanup(tmp_path):
     client = HTTPClient("https://example.com")
-    session = Mock()
+    session = MagicMock()
     response = session.get.return_value.__enter__.return_value
     response.iter_content.return_value = [b"new"]
     client._session = session
